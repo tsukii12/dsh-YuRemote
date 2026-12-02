@@ -88,6 +88,24 @@ window.__ModuleLoader__.load({
         pillLoading: "连接中",
         statusLabel: "门户状态",
         tabBasic: "基本设置",
+        updateTitle: "插件更新",
+        updateCurrent: "当前版本：v{version}",
+        updateAvailable: "发现新版本 v{version}",
+        updateNotes: "查看发布说明",
+        updateNow: "立即更新",
+        updateInstalling: "正在安装更新…",
+        updateRestart: "已安装 v{version}。请重启 DSH 以完成更新。",
+        updateInstalled: "已更新至 v{version}。",
+        updateAuto: "自动更新",
+        updateAutoNote: "自动安装官方稳定版本，不会主动重启 DSH。",
+        updateUnsupported: "当前安装方式不支持从此处更新。请使用原来的安装方式更新。",
+        updateDirty: "Git 工作区有未提交的更改。请先处理这些更改，然后重试。",
+        updateDiverged: "当前 Git 分支无法快进到发布版本。请手动更新。",
+        updateUnsafe: "无法安全更新当前 Git 工作区。请手动更新。",
+        updateInvalid: "发布标签与插件包不匹配，未安装更新。",
+        updateFailed: "未能安装更新。请稍后重试，或使用原来的安装方式更新。",
+        updateOffline: "暂时无法获取更新，请稍后重试。",
+        updateSaveFailed: "未能保存自动更新设置。请重试。",
   tabLan: "局域网访问",
   tabPublic: "公网访问",
   tabDevices: "设备管理",
@@ -249,6 +267,24 @@ window.__ModuleLoader__.load({
         pillLoading: "Connecting",
         statusLabel: "Portal status",
         tabBasic: "General",
+        updateTitle: "Plugin updates",
+        updateCurrent: "Current version: v{version}",
+        updateAvailable: "Update available: v{version}",
+        updateNotes: "Release notes",
+        updateNow: "Update now",
+        updateInstalling: "Installing update…",
+        updateRestart: "Installed v{version}. Restart DSH to finish updating.",
+        updateInstalled: "Updated to v{version}.",
+        updateAuto: "Automatic updates",
+        updateAutoNote: "Install official stable releases automatically, without restarting DSH.",
+        updateUnsupported: "This installation cannot be updated here. Update it the same way you installed it.",
+        updateDirty: "The Git checkout has uncommitted changes. Resolve them before trying again.",
+        updateDiverged: "This Git branch cannot fast-forward to the release. Update it manually.",
+        updateUnsafe: "This Git checkout cannot be updated safely. Update it manually.",
+        updateInvalid: "The release tag does not match the plugin package. Nothing was installed.",
+        updateFailed: "The update could not be installed. Try again later, or update it the same way you installed it.",
+        updateOffline: "Could not reach the update source. Try again later.",
+        updateSaveFailed: "Could not save the automatic update setting. Try again.",
   tabLan: "Local network",
   tabPublic: "Public access",
   tabDevices: "Devices",
@@ -1308,6 +1344,78 @@ window.__ModuleLoader__.load({
 
     // ── the settings section ─────────────────────────────────────────────────
 
+    function PluginUpdateCard() {
+      var path = "./api/yuremote.update";
+      var updateRef = useState(null);
+      var update = updateRef[0], setUpdate = updateRef[1];
+      var busyRef = useState(false);
+      var busy = busyRef[0], setBusy = busyRef[1];
+      var errorRef = useState("");
+      var error = errorRef[0], setError = errorRef[1];
+      var serial = useRef(0);
+
+      useEffect(function () {
+        var alive = true, timer = 0;
+        function tick() {
+          var id = serial.current;
+          api(path, { timeout: 18000 }).then(function (r) {
+            if (!alive) return;
+            if (r.ok && r.data && id === serial.current) setUpdate(function (prev) {
+              return JSON.stringify(prev) === JSON.stringify(r.data) ? prev : r.data;
+            });
+            if (r.status !== 404 && r.status !== 403 && r.status !== 401) timer = setTimeout(tick, POLL_MS);
+          });
+        }
+        tick();
+        return function () { alive = false; clearTimeout(timer); };
+      }, []);
+
+      function change(patch) {
+        if (busy) return;
+        serial.current++;
+        setBusy(true);
+        setError("");
+        api(path, { method: "POST", body: patch }).then(function (r) {
+          serial.current++;
+          setBusy(false);
+          if (r.ok && r.data) setUpdate(r.data);
+          else setError(Object.prototype.hasOwnProperty.call(patch, "autoUpdate") ? "updateSaveFailed" : "updateFailed");
+        });
+      }
+
+      if (!update) return null;
+      var messages = {
+        dirty: "updateDirty", diverged: "updateDiverged", "unsafe-checkout": "updateUnsafe",
+        "release-invalid": "updateInvalid", unsupported: "updateUnsupported", unavailable: "updateOffline"
+      };
+      var message = update.installed
+        ? t(update.installed.restart ? "updateRestart" : "updateInstalled", { version: update.installed.version })
+        : update.updating ? t("updateInstalling")
+          : error ? t(error) : update.problem ? t(messages[update.problem] || "updateFailed")
+            : !update.supported ? t("updateUnsupported") : "";
+      return h("section", { className: "yuremote-card", "data-yuremote": "updates" },
+        h("div", { className: "yuremote-card-head" },
+          h("h3", { className: "yuremote-card-title" }, t("updateTitle")),
+          update.available ? h("span", { className: "yuremote-chip" },
+            t("updateAvailable", { version: update.latest })) : null),
+        h("p", { className: "yuremote-card-note" }, t("updateCurrent", { version: update.current })),
+        update.supported || update.autoUpdate ? h("div", { className: "yuremote-toggle-row" },
+          h("div", null,
+            h("div", { className: "yuremote-toggle-title" }, t("updateAuto")),
+            h("div", { className: "yuremote-toggle-note" }, t("updateAutoNote"))),
+          h(Toggle, {
+            checked: update.autoUpdate, disabled: busy || update.updating,
+            label: t("updateAuto"), onClick: function () { change({ autoUpdate: !update.autoUpdate }); }
+          })) : null,
+        message ? h("p", { className: "yuremote-hint", role: "status" }, message) : null,
+        update.available ? h("div", { className: "yuremote-card-head" },
+          h("a", { href: update.notesUrl, target: "_blank", rel: "noopener noreferrer" }, t("updateNotes")),
+          update.supported ? h("button", {
+            type: "button", className: "yuremote-btn yuremote-btn-inline",
+            disabled: busy || update.updating, onClick: function () { change({ update: true }); }
+          }, t("updateNow")) : null) : null);
+    }
+
     var INITIAL = {
       status: null,
       pollErr: null,
@@ -2110,7 +2218,7 @@ window.__ModuleLoader__.load({
             ? publicCard
             : activeTab === "devices"
               ? devicesCard
-              : h("div", { className: "yuremote-stack" }, serviceCard, passwordCard, componentCard);
+              : h("div", { className: "yuremote-stack" }, serviceCard, passwordCard, componentCard, h(PluginUpdateCard));
 
       // ── frame ─────────────────────────────────────────────────────────────
       return h("div", {
@@ -2694,7 +2802,6 @@ window.__ModuleLoader__.load({
     return { inject: ["slots"], apply: apply };
   }
 });
-
 
 
 

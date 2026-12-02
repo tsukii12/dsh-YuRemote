@@ -28,6 +28,7 @@ import os, { homedir } from "node:os";
 import { readFileSync, statSync } from "node:fs";
 import { createGateway } from "./lib/gateway.mjs";
 import { MIN_PASSWORD_LENGTH } from "./lib/auth.mjs";
+import { registerPluginUpdate } from "./lib/plugin-update.mjs";
 import { assetCacheControl, assetRevision, MOBILE_ASSETS } from "./lib/public-asset.mjs";
 
 /** dsh waits for the Web carrier before this row can bind its own listener. */
@@ -686,6 +687,17 @@ export function apply(ctx, config = {}) {
   }, `${PLUGIN_NAME}: portal listener`);
 
   ctx.effect(() => registerControlRoutes(ctx, portal, log), `${PLUGIN_NAME}: control routes`);
+
+  ctx.inject?.(["connection", "profileContext"], (updateCtx) => {
+    if (typeof updateCtx.connection?.fetch?.register !== "function" ||
+        typeof updateCtx.profileContext?.dir !== "string") return;
+    registerPluginUpdate(updateCtx, {
+      version: PLUGIN_VERSION,
+      pluginDir: HERE,
+      profileDir: updateCtx.profileContext.dir,
+      getManager: () => updateCtx.get("pluginManager"),
+    });
+  });
 
   // Mobile presentation layer: as index rows, so the stylesheet is in the very
   // first parse and the phone never sees a desktop layout flash. The client
