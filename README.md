@@ -21,6 +21,16 @@
 - **移动应用：** 用 iOS 或 Android 应用继续对话、接收流式回复、处理授权请求；主机支持时，可浏览工作区和添加附件。
 - **连接与设备管理：** 在同一局域网内直连，或通过自建中继跨网访问。支持密码登录、一次性二维码配对，也可在主机上撤销设备授权。
 
+### 三个独立版本
+
+| 部件 | 在哪里运行 | 在哪里查看版本 |
+| --- | --- | --- |
+| 插件 | 电脑上的 DSH，提供远程访问 | 远程访问 → 基本设置 → 插件版本 |
+| 移动 App | 手机上的 iOS / Android 客户端 | App 内的版本信息 |
+| 中继 | 自建服务器，连接外网设备与主机 | 在服务器上运行 `yuremote status` |
+
+三个部件分别发布：插件使用 `plugin-v<semver>`（`package.json`），App 使用 `v<semver>`（`app/pubspec.yaml`），中继使用 `relay-v<semver>`（`tools/relay.mjs` 的 `RELAY_VERSION`）。插件和中继只检查各自前缀的稳定发布。**只有 App 发布标记为 Latest**，因为 App 读取 GitHub 的这一发布。参见[发布流程](CONTRIBUTING.md)。
+
 ## 界面截图
 
 <div align="center">

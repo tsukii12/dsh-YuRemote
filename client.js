@@ -100,6 +100,10 @@ window.__ModuleLoader__.load({
   tabDevices: "设备管理",
   cardService: "服务",
   cardAddr: "局域网地址",
+        pluginVersion: "插件版本：v{version}",
+        pluginRole: "插件在电脑上的 DSH 中运行，提供远程访问。",
+        appRole: "App 在手机上运行；在 App 内查看它自己的版本。",
+        relayRole: "中继在服务器上运行；在服务器上运行 yuremote status 查看它自己的版本。",
         chipLan: "局域网",
         copy: "复制",
         copied: "已复制",
@@ -261,6 +265,10 @@ window.__ModuleLoader__.load({
   tabDevices: "Devices",
   cardService: "Service",
   cardAddr: "LAN address",
+        pluginVersion: "Plugin version: v{version}",
+        pluginRole: "The plugin runs in DSH on your computer and provides remote access.",
+        appRole: "The App runs on your phone. Check its version in the App.",
+        relayRole: "The relay runs on your server. Run yuremote status on the server to check its version.",
         chipLan: "LAN",
         copy: "Copy",
         copied: "Copied",
@@ -1926,6 +1934,15 @@ window.__ModuleLoader__.load({
           ? h("p", { className: "yuremote-hint yuremote-hint-warn" }, t("pwShort", { n: MIN_PW }))
           : null);
 
+      var componentCard = status && status.pluginVersion
+        ? h("section", { className: "yuremote-card", "data-yuremote": "plugin-version" },
+          h("div", { className: "yuremote-card-head" },
+            h("h3", { className: "yuremote-card-title" }, t("pluginVersion", { version: status.pluginVersion }))),
+          h("p", { className: "yuremote-card-note" }, t("pluginRole")),
+          h("p", { className: "yuremote-card-note" }, t("appRole")),
+          h("p", { className: "yuremote-card-note" }, t("relayRole")))
+        : null;
+
       var deviceRows = devices.map(function (d, i) {
         var id = deviceId(d) || ("idx-" + i);
         var revoking = busy === "rev:" + id;
@@ -2135,7 +2152,7 @@ window.__ModuleLoader__.load({
             ? publicCard
             : activeTab === "devices"
               ? devicesCard
-              : h("div", { className: "yuremote-stack" }, serviceCard, passwordCard);
+              : h("div", { className: "yuremote-stack" }, serviceCard, passwordCard, componentCard);
 
       // ── frame ─────────────────────────────────────────────────────────────
       return h("div", {
