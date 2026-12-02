@@ -1,8 +1,54 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 
 const src = readFileSync(new URL("../client.js", import.meta.url), "utf8");
+
+test("settings follow the system by default and remember the relay's theme cycle locally", () => {
+  let saved = null;
+  let blocked = false;
+  function mount() {
+    let state;
+    let page;
+    const react = {
+      createElement: (type, props, ...children) => ({ type, props, children }),
+      useState: (initialize) => [state ??= initialize(), (next) => { state = next; }],
+    };
+    const slots = {
+      inject: (_name, setup) => setup(),
+      register: ({ name }, component) => { if (name === "main") page = component; },
+    };
+    runInNewContext(src, {
+      window: { __ModuleLoader__: { load: ({ factory }) => factory(() => react).apply({ slots }) } },
+      localStorage: {
+        getItem(key) { assert.equal(key, "yuremote-theme"); if (blocked) throw Error("Denied"); return saved; },
+        setItem(key, value) { assert.equal(key, "yuremote-theme"); if (blocked) throw Error("Denied"); saved = value; },
+      },
+    });
+    return {
+      theme: () => page().props["data-yuremote-theme"],
+      click: () => page().children[0].children[0].props.onThemeChange(),
+    };
+  }
+  const first = mount();
+  assert.equal(first.theme(), "auto");
+  assert.equal(saved, null);
+  first.click();
+  const reloaded = mount();
+  assert.equal(reloaded.theme(), "light");
+  reloaded.click();
+  assert.equal(mount().theme(), "dark");
+  reloaded.click();
+  assert.equal(mount().theme(), "auto");
+  saved = "unknown";
+  assert.equal(mount().theme(), "auto");
+  blocked = true;
+  const privatePage = mount();
+  assert.equal(privatePage.theme(), "auto");
+  privatePage.click();
+  assert.equal(privatePage.theme(), "light");
+});
 
 test("the copied pairing link quotes its real remaining time", () => {
   // The code lives 180 s by default (30-900 s allowed); a fixed "5 minutes"

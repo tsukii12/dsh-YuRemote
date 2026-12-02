@@ -1409,6 +1409,28 @@ test("a tunnel configured in the panel survives a restart", async () => {
   assert.equal(second.gw.status().public.configured, false);
 });
 
+test("bare and explicit relay addresses retain their normalized tunnel config after restart", async (t) => {
+  const address = "203.0.113.42:9443";
+  for (const scheme of ["", "auto://", "tls://", "tcp://"]) {
+    await t.test(scheme || "bare address", async () => {
+      const { gw, dir } = await startPortal({ config: { enabled: false } });
+      const insecure = scheme === "auto://" ? true : undefined;
+      await gw.applyConfig({ tunnel: { url: scheme + address, token: "test-placeholder", insecure } });
+      const expected = {
+        url: (scheme || "auto://") + address,
+        tokenSet: true,
+        caFile: "",
+        insecure: insecure === true,
+      };
+      assert.deepEqual(gw.config().tunnel, expected);
+      await gw.stop();
+
+      const { gw: restarted } = await startPortal({ stateDir: dir, config: { enabled: false } });
+      assert.deepEqual(restarted.config().tunnel, expected);
+    });
+  }
+});
+
 test("the directory picker endpoint is behind the portal gate", async () => {
   const { gw } = await startPortal();
   await gw.setPassword("correct horse battery");
