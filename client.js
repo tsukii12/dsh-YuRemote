@@ -225,7 +225,7 @@ window.__ModuleLoader__.load({
         network: "无法连接本机门户服务"
       },
       en: {
-        section: "Remote Portal",
+        section: "Remote access",
         subtitle: "Open this same DeepSeek Harness Web UI from a phone or another computer. The portal listens on the LAN and requires a password or a scanned pairing code.",
         navLabel: "Remote access",
         navTitle: "Open remote access settings",

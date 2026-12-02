@@ -5,6 +5,7 @@ versions are the plugin's own, not dsh's.
 
 ## Unreleased
 
+- DSH now lists the plugin as YuRemote in English and Chinese, with a description covering the mobile app, browser, and relay.
 - The READMEs now show how to install YuRemote by GitHub URL in DSH Web and explain that the DSH host needs Git and pnpm on `PATH` for this method.
 
 ## 0.8.2 — 2026-11-26
