@@ -36,6 +36,8 @@ For passwordless enrollment, on the host open **Local network** and scan its pai
 
 ![General tab](screenshots/desktop-general.png)
 
+On the host's DSH page, **Plugin updates** checks official stable `plugin-v<semver>` releases, not App or relay releases. Use **Update now** or opt in to **Automatic updates**. A linked Git checkout must be clean and able to fast-forward to the release; its profile link stays in place. GitHub installs from the DSH Plugins page update through DSH's plugin manager. Restart DSH when prompted. If the installation is unsupported, update it the same way you installed it.
+
 ### Local network
 
 Copy the address, scan the code, or copy the pairing link. Refresh an expiring code here. A loopback address cannot be dialed directly from another device.

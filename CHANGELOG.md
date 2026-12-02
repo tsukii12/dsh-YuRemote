@@ -6,6 +6,7 @@ versions are YuRemote's own, not DSH's.
 ## Unreleased
 
 - YuRemote documents the plugin, App and relay as independently versioned components. Host settings identify the plugin version; relay health and `yuremote status` identify the running relay version. 鱼鱼远程说明插件、App 和中继各自维护版本号；主机设置显示插件版本，中继健康检查和 `yuremote status` 显示正在运行的中继版本。
+- The host's YuRemote settings now check for stable plugin releases and support one-click or opt-in automatic updates. 鱼鱼远程主机设置现在可以检查插件稳定版本，并支持一键更新和可选的自动更新。
 - YuRemote settings in DSH Web now have the same System → Light → Dark switch as the relay, with the choice remembered by the browser on the same origin.
 - DSH now lists the plugin as YuRemote in English and Chinese, with a description covering the mobile app, browser, and relay.
 - The READMEs now show how to install YuRemote by GitHub URL in DSH Web and explain that the DSH host needs Git and pnpm on `PATH` for this method.
@@ -1255,7 +1256,6 @@ real sockets.
 Initial version: authenticated gateway (HTTP + WebSocket reverse proxy), password
 / one-time QR pairing / device registry / lockout, dsh browser-cookie minting,
 login wall, Settings panel, mobile presentation layer, install script, 51 tests.
-
 
 
 

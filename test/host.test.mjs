@@ -710,6 +710,22 @@ test("logout clears the portal session and expires dsh cookies", async () => {
 // proxy
 // ───────────────────────────────────────────────────────────────────────────
 
+test("the authenticated portal does not proxy the host-only plugin updater", async () => {
+  const { gw } = await startPortal();
+  await gw.setPassword("correct horse battery");
+  await gw.start();
+  const port = gw.status().port;
+  const { response: signedIn, portal } = await login(port, "correct horse battery");
+  assert.equal(signedIn.status, 303);
+  assert.ok(portal);
+  for (const path of ["/api/yuremote.update", "/api/./yuremote%2eupdate"]) {
+    const response = await request(port, path, {
+      method: "POST", headers: { cookie: portal, "content-type": "application/json" }, body: '{"update":true}',
+    });
+    assert.equal(response.status, 404);
+  }
+});
+
 test("proxies with rewritten Host/Origin/Referer and forwards X-Forwarded-*", async () => {
   const upstream = await startUpstream();
   const { gw, ctx } = await startPortal({ upstreamPort: upstream.port });
