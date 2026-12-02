@@ -18,6 +18,65 @@ function shellFunction(name) {
   return name === "install_yuremote" ? `${shellFunction("read_relay_config")}\n${body}` : body;
 }
 
+for (const healthy of [true, false]) {
+  test(`relay update ${healthy ? "restarts into the new version" : "restores the old files after a failed health check"}`, { skip }, (t) => {
+    const sandbox = home([]);
+    t.after(() => rmSync(sandbox, { recursive: true, force: true }));
+    const relay = join(sandbox, "relay");
+    const state = join(sandbox, "state");
+    const installer = join(sandbox, "deploy-relay.sh");
+    const unit = join(sandbox, "yuremote-relay.service");
+    const installed = join(relay, "relay.mjs");
+    const brand = join(relay, "yuremote-transparent.png");
+    const tokens = join(state, "token");
+    mkdirSync(relay);
+    mkdirSync(state);
+    writeFileSync(unit, "");
+    writeFileSync(tokens, "first-test-tunnel\nsecond-test-tunnel\n");
+    writeFileSync(join(state, "deploy.conf"), "HTTP_PORT=8888\n");
+    writeFileSync(installer, 'SELF_VERSION="1.9.9"\n');
+    writeFileSync(installed, 'export const RELAY_VERSION = "1.9.9";\nconsole.log("relay-v1.10.0");\n');
+    writeFileSync(brand, "previous brand");
+    const input = deploy
+      .replace("RELAY_DIR=/opt/yuremote-relay", `RELAY_DIR=${relay}`)
+      .replace("STATE_DIR=/var/lib/yuremote-relay", `STATE_DIR=${state}`)
+      .replace("UNIT=/etc/systemd/system/yuremote-relay.service", `UNIT=${unit}`)
+      .replace("SAVED_INSTALLER=/usr/local/libexec/yuremote-deploy-relay.sh", `SAVED_INSTALLER=${installer}`)
+      .replace("set -euo pipefail", `set -euo pipefail
+id() { echo 0; }
+stat() { if [ -d "$3" ]; then echo 0:755; else echo 0:644; fi; }
+systemctl() {
+  [ "$1" = is-active ] && [ "$3" = yuremote-relay.service ] && return 0
+  [ "$1" = restart ] && [ "$2" = yuremote-relay.service ] && { echo "$2" >> "${sandbox}/restarts"; return 0; }
+  return 1
+}
+sleep() { :; }
+curl() {
+  case "$*" in
+    *http://127.0.0.1:8888/__relay/health)
+      version=$(relay_version_of "${installed}")
+      [ "$version" = 1.9.9 ] || [ "${healthy}" = true ] || return 1
+      printf '{"ok":true,"version":"%s"}' "$version" ;;
+    *https://raw.githubusercontent.com/tsukii12/dsh-YuRemote/relay-v1.10.0/tools/relay.mjs*) echo 'export const RELAY_VERSION = "1.10.0";' > "\${!#}" ;;
+    *https://raw.githubusercontent.com/tsukii12/dsh-YuRemote/relay-v1.10.0/tools/deploy-relay.sh*) echo 'SELF_VERSION="1.10.0"' > "\${!#}" ;;
+    *https://raw.githubusercontent.com/tsukii12/dsh-YuRemote/relay-v1.10.0/assets/brand/yuremote-favicon.png*) printf 'new brand' > "\${!#}" ;;
+    *) return 1 ;;
+  esac
+}
+`);
+    const result = spawnSync("bash", ["-s", "--", "--relay-update"], { input, encoding: "utf8" });
+    assert.equal(result.status, healthy ? 0 : 1, result.stdout + result.stderr);
+    const version = healthy ? "1.10.0" : "1.9.9";
+    assert.match(readFileSync(installed, "utf8"), new RegExp(`"${version}"`));
+    assert.equal(readFileSync(installer, "utf8"), `SELF_VERSION="${version}"\n`);
+    assert.equal(readFileSync(brand, "utf8"), healthy ? "new brand" : "previous brand");
+    assert.equal(readFileSync(tokens, "utf8"), "first-test-tunnel\nsecond-test-tunnel\n");
+    assert.equal(readFileSync(join(state, "deploy.conf"), "utf8"), "HTTP_PORT=8888\n");
+    assert.equal(readFileSync(join(sandbox, "restarts"), "utf8"), "yuremote-relay.service\n".repeat(healthy ? 1 : 2));
+    if (!healthy) assert.match(result.stderr, /Rolled back to YuRemote relay v1\.9\.9/);
+  });
+}
+
 function home(profiles) {
   const dir = mkdtempSync(join(tmpdir(), "yuremote-install-"));
   for (const name of profiles) {
@@ -279,7 +338,7 @@ printf '%s\\n' '{"version":"${RELAY_VERSION}","tunnels":[]}'
   const env = { ...process.env, PATH: `${sandbox}:${process.env.PATH}` };
   const readable = spawnSync(manager, ["status"], { env, encoding: "utf8" });
   assert.equal(readable.status, 0, readable.stderr);
-  assert.ok(readable.stdout.split("\n").includes(`version     v${RELAY_VERSION}`));
+  assert.ok(readable.stdout.split("\n").includes(`relay version v${RELAY_VERSION}`));
   assert.match(readable.stdout, /^agent port  relay\.test:9443 \(TLS\)$/m);
   assert.match(readable.stdout, /^visitor     0\.0\.0\.0:8443 \(TLS, CA certificate\)$/m);
   assert.match(readable.stdout, /^endpoint    tls:\/\/relay\.test:9443$/m);

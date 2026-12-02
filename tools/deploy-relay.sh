@@ -19,7 +19,7 @@ set -euo pipefail
 
 if [ ! -x "$0" ] && [ -f "$0" ]; then chmod +x "$0" 2>/dev/null || true; fi
 
-SELF_VERSION="0.6.2"
+SELF_VERSION="0.7.0"
 
 RELAY_DIR=/opt/yuremote-relay
 STATE_DIR=/var/lib/yuremote-relay
@@ -27,6 +27,7 @@ UNIT=/etc/systemd/system/yuremote-relay.service
 SERVICE=yuremote-relay
 BIN=/usr/local/bin/yuremote
 SAVED_INSTALLER=/usr/local/libexec/yuremote-deploy-relay.sh
+UPDATE_ACTION=""
 LEGACY_RELAY_DIR=/opt/dsh-relay
 LEGACY_STATE_DIR=/var/lib/dsh-relay
 LEGACY_SERVICE=dsh-relay
@@ -47,6 +48,7 @@ while [ $# -gt 0 ]; do
     --yes|-y) ASSUME_YES=1; shift ;;
     --reconfigure) RECONFIGURE=1; shift ;;
     --apply-config) APPLY_CONFIG=1; shift; break ;;
+    --relay-update|--scheduled-update|--enable-auto-update|--disable-auto-update) UPDATE_ACTION=$1; shift ;;
     --uninstall) UNINSTALL=1; shift ;;
     -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $1 (try --help)" >&2; exit 1 ;;
@@ -278,6 +280,7 @@ install_yuremote() {
 #   yuremote config              show the saved answers
 #   yuremote config K=V          change an independent listener port
 #   yuremote uninstall           remove the service, /opt/yuremote-relay and this command
+#   yuremote update [--check|--enable-auto|--disable-auto] [--lang en|zh]
 #   yuremote help
 CONF=/var/lib/yuremote-relay/deploy.conf
 TOKEN_FILE=/var/lib/yuremote-relay/token
@@ -286,7 +289,7 @@ set -u
 LANG_MODE=en
 t() { if [ "$LANG_MODE" = zh ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
 YUREMOTE_HEADER
-  printf 'SCRIPT=%s\n' "$SAVED_INSTALLER" >> "$BIN"
+  printf 'SCRIPT=%q\nRELAY_PATH=%q\n' "$SAVED_INSTALLER" "${RELAY_DIR:-/opt/yuremote-relay}/relay.mjs" >> "$BIN"
   declare -f read_relay_config >> "$BIN"
   cat >> "$BIN" <<'YUREMOTE_EOF'
 
@@ -413,7 +416,7 @@ case "${1:-status}" in
         let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{
           const paint=(code,v)=>process.stdout.isTTY?`\u001b[${code}m${v}\u001b[0m`:v;
           let j;try{j=JSON.parse(s)}catch(e){console.log("tunnel      unreadable response");return}
-          if(j.version) console.log("version     v"+j.version);
+          if(j.version) console.log("relay version v"+j.version);
           const t=j.tunnels[0];
           if(!t){console.log("tunnel      "+paint(33,"none registered"));return}
           const st=t.connected?paint(32,"connected"):paint(31,"offline");
@@ -522,6 +525,30 @@ case "${1:-status}" in
   restart) systemctl restart "$SERVICE" && echo restarted ;;
   log) if [ "${2:-}" = "-f" ]; then journalctl -u "$SERVICE" -f; else journalctl -u "$SERVICE" -n "${2:-40}" --no-pager; fi ;;
 
+  update)
+    shift
+    load
+    action=
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --check|--enable-auto|--disable-auto)
+          [ -z "$action" ] || { echo "$(t "Choose one update action." "请选择一种更新操作。")" >&2; exit 2; }
+          action=$1; shift ;;
+        --lang)
+          case "${2:-}" in en|zh) LANG_MODE=$2; shift 2 ;; *) echo "--lang en|zh" >&2; exit 2 ;; esac ;;
+        *) echo "$(t "Unknown update option: $1" "未知更新选项：$1")" >&2; exit 2 ;;
+      esac
+    done
+    case "$action" in
+      --check) exec node "$RELAY_PATH" --check-update --lang "$LANG_MODE" ;;
+      --enable-auto) action=--enable-auto-update ;;
+      --disable-auto) action=--disable-auto-update ;;
+      "") action=--relay-update ;;
+    esac
+    require_saved_installer ""
+    exec bash "$SCRIPT" --lang "$LANG_MODE" "$action"
+    ;;
+
   config)
     shift
     load
@@ -540,7 +567,7 @@ case "${1:-status}" in
     exec bash "$SCRIPT" --uninstall
     ;;
 
-  help|--help|-h) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
+  help|--help|-h) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) echo "unknown command: $1 (try: yuremote help)" >&2; exit 1 ;;
 esac
 YUREMOTE_EOF
@@ -661,6 +688,151 @@ NODE
   ok "$(t "Updated $key to $port." "已将 $key 更新为 $port。")"
 }
 
+relay_version_of() { sed -nE 's/^(export )?const RELAY_VERSION = "([^"]*)";$/\2/p' "$1" 2>/dev/null | head -n 1; }
+
+healthy_relay_version() {
+  local attempt
+  for ((attempt=0; attempt<10; attempt++)); do
+    if systemctl is-active --quiet "$SERVICE.service" &&
+      curl --disable -fsS --noproxy '*' --max-time 1 "http://127.0.0.1:$HTTP_PORT/__relay/health" |
+        node -e 'try {
+          const h=JSON.parse(require("node:fs").readFileSync(0,"utf8"));
+          process.exit(h?.ok === true && h.version === process.argv[1] ? 0 : 1);
+        } catch { process.exit(1); }' "$1"; then
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+
+update_relay() {
+  local scheduled=$1 tag old version base stage installer_stage="" changed=0 brand=yuremote-transparent.png
+  [ -f "$UNIT" ] && [ -f "$RELAY_DIR/relay.mjs" ] && [ -f "$SAVED_INSTALLER" ] ||
+    die "$(t "Updates require the YuRemote systemd installation." "更新需要通过 systemd 安装的 YuRemote。")"
+  [ ! -L "$RELAY_DIR" ] && [ ! -L "$RELAY_DIR/relay.mjs" ] &&
+    [ "$(stat -c '%u:%a' "$RELAY_DIR")" = 0:755 ] && [ "$(stat -c '%u:%a' "$RELAY_DIR/relay.mjs")" = 0:644 ] ||
+    die "$(t "Re-run the YuRemote installer to make the relay files root-owned before updating." "更新前请重新运行 YuRemote 安装脚本，将中继文件改为 root 所有。")"
+  command -v curl >/dev/null && command -v flock >/dev/null ||
+    die "$(t "Updates require curl and flock." "更新需要 curl 和 flock。")"
+  exec 9>>"$RELAY_DIR/.update-lock"
+  if ! flock -n 9; then
+    die "$(t "Another YuRemote update is in progress." "另一个 YuRemote 更新正在运行。")"
+  fi
+  if ! systemctl is-active --quiet "$SERVICE.service"; then
+    if [ "$scheduled" = 1 ]; then return 0; fi
+    die "$(t "Start the YuRemote relay before updating." "更新前请启动 YuRemote 中继。")"
+  fi
+  old=$(relay_version_of "$RELAY_DIR/relay.mjs")
+  tag=$(node "$RELAY_DIR/relay.mjs" --latest-tag --lang "$LANG_MODE") || exit 1
+  if [ -z "$tag" ]; then
+    ok "$(t "YuRemote relay v$old: no newer stable release" "YuRemote 中继 v$old：没有更新的稳定版本")"
+    return 0
+  fi
+  version=${tag#relay-v}
+  [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && "$tag" = "relay-v$version" ]] ||
+    die "$(t "Invalid YuRemote release tag." "YuRemote 发布标签无效。")"
+  [[ "$HTTP_PORT" =~ ^[0-9]{1,5}$ ]] && healthy_relay_version "$old" ||
+    die "$(t "The running relay version could not be verified; update was not applied." "无法验证运行中的中继版本，未应用更新。")"
+
+  stage=$(mktemp -d "$RELAY_DIR/.update.XXXXXX")
+  trap 'finish_relay_update "$?"' EXIT
+  trap 'exit 1' INT TERM
+  installer_stage=$(mktemp "$SAVED_INSTALLER.XXXXXX")
+  base="https://raw.githubusercontent.com/tsukii12/dsh-YuRemote/$tag"
+  curl --disable -fsS --proto '=https' --max-time 30 "$base/tools/relay.mjs" -o "$stage/relay.mjs"
+  curl --disable -fsS --proto '=https' --max-time 30 "$base/tools/deploy-relay.sh" -o "$installer_stage"
+  curl --disable -fsS --proto '=https' --max-time 30 "$base/assets/brand/yuremote-favicon.png" -o "$stage/$brand"
+  [ "$(relay_version_of "$stage/relay.mjs")" = "$version" ] &&
+    grep -Fxq "SELF_VERSION=\"$version\"" "$installer_stage" &&
+    node --check "$stage/relay.mjs" && bash -n "$installer_stage" ||
+    die "$(t "Downloaded relay files did not match the release." "下载的中继文件与发布版本不一致。")"
+  chmod 644 "$stage/relay.mjs" "$stage/$brand"
+  chmod 755 "$installer_stage"
+  cp -p -- "$RELAY_DIR/relay.mjs" "$stage/relay.backup"
+  if [ -e "$RELAY_DIR/$brand" ]; then cp -p -- "$RELAY_DIR/$brand" "$stage/brand.backup"; fi
+  changed=1
+  mv -fT -- "$stage/relay.mjs" "$RELAY_DIR/relay.mjs"
+  mv -fT -- "$stage/$brand" "$RELAY_DIR/$brand"
+  systemctl restart "$SERVICE.service" && healthy_relay_version "$version" ||
+    die "$(t "The updated relay failed its health check." "更新后的中继未通过健康检查。")"
+  mv -fT -- "$installer_stage" "$SAVED_INSTALLER"
+  changed=0
+  ok "$(t "Updated YuRemote relay: v$old → v$version" "已更新 YuRemote 中继：v$old → v$version")"
+  exit 0
+}
+
+finish_relay_update() {
+  local status=$1 restored=1
+  if [ "$changed" = 1 ]; then
+    cp -p -- "$stage/relay.backup" "$RELAY_DIR/relay.mjs" || restored=0
+    if [ -e "$stage/brand.backup" ]; then
+      cp -p -- "$stage/brand.backup" "$RELAY_DIR/$brand" || restored=0
+    else
+      rm -f -- "$RELAY_DIR/$brand" || restored=0
+    fi
+    if [ "$restored" = 1 ] && systemctl restart "$SERVICE.service" && healthy_relay_version "$old"; then
+      warn "$(t "Rolled back to YuRemote relay v$old." "已回滚到 YuRemote 中继 v$old。")" >&2
+    else
+      warn "$(t "Rollback failed; backup files are in $stage." "回滚失败；备份文件位于 $stage。")" >&2
+      return
+    fi
+  elif [ "$status" != 0 ]; then
+    warn "$(t "No relay files were replaced." "未替换中继文件。")" >&2
+  fi
+  rm -rf -- "$stage"
+  [ -z "$installer_stage" ] || rm -f -- "$installer_stage"
+}
+
+enable_auto_update() {
+  local timer=${UNIT%.service}-update
+  [ -f "$UNIT" ] && [ -f "$SAVED_INSTALLER" ] ||
+    die "$(t "Automatic updates require the YuRemote systemd installation." "自动更新需要通过 systemd 安装的 YuRemote。")"
+  cat > "$timer.service" <<UPDATE_SERVICE
+[Unit]
+Description=Install a stable YuRemote relay update
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash $SAVED_INSTALLER --scheduled-update
+UPDATE_SERVICE
+  cat > "$timer.timer" <<'UPDATE_TIMER'
+[Unit]
+Description=Check daily for stable YuRemote relay updates
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UPDATE_TIMER
+  systemctl daemon-reload
+  systemctl enable --now "$SERVICE-update.timer"
+  ok "$(t "YuRemote relay automatic updates enabled." "已启用 YuRemote 中继自动更新。")"
+}
+
+disable_auto_update() {
+  if [ -f "${UNIT%.service}-update.timer" ]; then
+    systemctl disable --now "$SERVICE-update.timer"
+  fi
+  ok "$(t "YuRemote relay automatic updates disabled." "已停用 YuRemote 中继自动更新。")"
+}
+
+if [ -n "$UPDATE_ACTION" ]; then
+  as_root || die "$(t "Run this update action with sudo." "请使用 sudo 执行此更新操作。")"
+  case "$UPDATE_ACTION" in
+    --relay-update) update_relay 0 ;;
+    --scheduled-update) update_relay 1 ;;
+    --enable-auto-update) enable_auto_update ;;
+    --disable-auto-update) disable_auto_update ;;
+  esac
+  exit 0
+fi
+
 if [ "$APPLY_CONFIG" = 1 ]; then
   apply_relay_config "$@"
   exit 0
@@ -672,6 +844,12 @@ fi
 # ── uninstall ───────────────────────────────────────────────────────────────
 if [ "$UNINSTALL" = 1 ]; then
   say "$(t "Removing the relay" "卸载公网中转")"
+  if as_root && [ -f "${UNIT%.service}-update.timer" ]; then
+    disable_auto_update
+    systemctl stop "$SERVICE-update.service"
+    rm -f "${UNIT%.service}-update.timer" "${UNIT%.service}-update.service"
+    systemctl daemon-reload
+  fi
   if as_root && [ -f "$UNIT" ]; then
     if has_migrated_alias; then install -m 0600 "$UNIT" "$UNIT.uninstalled"; fi
     systemctl disable --now "$SERVICE" 2>/dev/null || true
@@ -801,12 +979,11 @@ if [ -n "${RELAY_RAW_BASE:-}" ]; then
   RAW_BASES=$RELAY_RAW_BASE
 else
   RAW_BASES="https://raw.githubusercontent.com/tsukii12/dsh-YuRemote/master \
-https://cdn.jsdelivr.net/gh/tsukii12/dsh-YuRemote@v${SELF_VERSION} \
+https://raw.githubusercontent.com/tsukii12/dsh-YuRemote/relay-v${SELF_VERSION} \
+https://cdn.jsdelivr.net/gh/tsukii12/dsh-YuRemote@relay-v${SELF_VERSION} \
 https://ghfast.top/https://raw.githubusercontent.com/tsukii12/dsh-YuRemote/master \
 https://gh-proxy.com/https://raw.githubusercontent.com/tsukii12/dsh-YuRemote/master"
 fi
-
-relay_version_of() { sed -n 's/.*RELAY_VERSION = "\([^"]*\)".*/\1/p' "$1" 2>/dev/null | head -n 1; }
 
 fetch_relay() { # fetch_relay <dest>: prints the matching base; fails when none does
   local dest=$1 base
@@ -995,9 +1172,10 @@ is_migrated_relay() {
   [ "$HAVE_SYSTEMD" = 1 ] && has_migrated_alias
 }
 if is_migrated_relay && [ "$RECONFIGURE" = 0 ]; then
-  install -d -m 0755 "$RELAY_DIR"
+  install -d -o "$EUID" -m 0755 "$RELAY_DIR"
   install_brand
-  if ! cmp -s "$PORTAL_DIR/relay.mjs" "$RELAY_DIR/relay.mjs"; then
+  if ! cmp -s "$PORTAL_DIR/relay.mjs" "$RELAY_DIR/relay.mjs" ||
+      [ "$(stat -c '%u:%a' "$RELAY_DIR/relay.mjs")" != "$EUID:644" ]; then
     node --check "$PORTAL_DIR/relay.mjs"
     install -m 0644 "$PORTAL_DIR/relay.mjs" "$RELAY_DIR/relay.mjs"
     if [ "$PORTAL_DIR" != "$STATE_DIR" ]; then install -m 0644 "$PORTAL_DIR/relay.mjs" "$STATE_DIR/relay.mjs"; fi
@@ -1286,8 +1464,8 @@ if [ "$HAVE_SYSTEMD" = 1 ]; then
   fi
   useradd --system --home "$STATE_DIR" --shell /usr/sbin/nologin "$RUN_USER" 2>/dev/null || true
   install -d -o "$RUN_USER" -g "$RUN_GROUP" -m 0750 "$STATE_DIR"
-  install -d -o "$RUN_USER" -g "$RUN_GROUP" -m 0755 "$RELAY_DIR"
-  install -o "$RUN_USER" -g "$RUN_GROUP" -m 0644 "$PORTAL_DIR/relay.mjs" "$RELAY_DIR/relay.mjs"
+  install -d -o "$EUID" -m 0755 "$RELAY_DIR"
+  install -m 0644 "$PORTAL_DIR/relay.mjs" "$RELAY_DIR/relay.mjs"
 else
   RELAY_DIR="$PWD/.relay-run"; STATE_DIR="$PWD/.relay-state"
   install -d -m 0755 "$RELAY_DIR"; install -d -m 0700 "$STATE_DIR"
@@ -1787,5 +1965,6 @@ printf '  yuremote token      # %s\n' "$(t "tunnel token" "隧道令牌")"
 printf '  yuremote tokens     # %s\n' "$(t "every tunnel on this relay" "这台中转上的所有隧道")"
 printf '  yuremote token add  # %s\n' "$(t "add another dsh" "再加一台 dsh")"
 printf '  yuremote restart    # %s\n' "$(t "restart" "重启")"
+printf '  yuremote update --check # %s\n' "$(t "check for a new release" "检查新版本")"
 printf '  yuremote log -f     # %s\n' "$(t "follow the log" "跟踪日志")"
 printf '\n%s sudo ./deploy-relay.sh --uninstall\n' "$(t "Uninstall:" "卸载：")"

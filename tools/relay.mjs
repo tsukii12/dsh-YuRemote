@@ -51,9 +51,60 @@ import { dirname, join, resolve } from "node:path";
 // ───────────────────────────────────────────────────────────────────────────
 
 /** Version of the standalone relay, reported by --version and health. */
-export const RELAY_VERSION = "0.6.2";
+export const RELAY_VERSION = "0.7.0";
+const RELEASE_API = "https://api.github.com/repos/tsukii12/dsh-YuRemote/releases";
+const TAG_PATTERN = /^relay-v((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))$/;
+const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_TIMEOUT_MS = 120_000;
 const HEADER_END = Buffer.from("\r\n\r\n");
+
+function newerVersion(candidate, installed) {
+  const current = installed.split(".").map(BigInt);
+  for (const [i, part] of candidate.split(".").map(BigInt).entries()) {
+    if (part !== current[i]) return part > current[i];
+  }
+  return false;
+}
+
+async function latestRelayTag(version = RELAY_VERSION, request = fetch) {
+  const headers = { Accept: "application/vnd.github+json", "User-Agent": "YuRemote-relay" };
+  const signal = AbortSignal.timeout(10_000);
+  let latest = version;
+  for (let page = 1; ; page++) {
+    const response = await request(`${RELEASE_API}?per_page=100&page=${page}`, { headers, signal, redirect: "error" });
+    if (!response.ok) throw new Error(`GitHub HTTP ${response.status}`);
+    const releases = await response.json();
+    if (!Array.isArray(releases)) throw new Error("invalid GitHub releases response");
+    for (const { tag_name: tag, draft, prerelease } of releases) {
+      if (draft || prerelease || typeof tag !== "string") continue;
+      const match = TAG_PATTERN.exec(tag);
+      if (match && newerVersion(match[1], latest)) latest = match[1];
+    }
+    if (!response.headers.get("link")?.includes('rel="next"')) break;
+  }
+  return latest === version ? null : `relay-v${latest}`;
+}
+
+async function reportRelayUpdate({ lang, latestTag } = {}, write = console.log) {
+  const zh = lang === "zh";
+  try {
+    const tag = await latestRelayTag();
+    if (latestTag) {
+      if (tag) write(tag);
+    } else if (tag) {
+      write(zh ? `YuRemote 中继有新版本：v${RELAY_VERSION} → ${tag}`
+        : `YuRemote relay update available: v${RELAY_VERSION} → ${tag}`);
+    } else {
+      write(zh ? `YuRemote 中继 v${RELAY_VERSION}：没有更新的稳定版本`
+        : `YuRemote relay v${RELAY_VERSION}: no newer stable release`);
+    }
+    return true;
+  } catch (error) {
+    console.error(zh ? `无法检查 YuRemote 中继更新：${error.message}`
+      : `Could not check for YuRemote relay updates: ${error.message}`);
+    return false;
+  }
+}
 
 const FRAME = {
   HELLO: 1,
@@ -247,6 +298,10 @@ function parseArgs(argv) {
       case "request-timeout": out.requestTimeout = Number(take()); break;
       case "http-idle-timeout": out.httpIdleTimeout = Number(take()); break;
       case "version": out.version = true; break;
+      case "check-update": out.checkUpdate = true; break;
+      case "latest-tag": out.latestTag = true; break;
+      case "no-update-check": out.noUpdateCheck = true; break;
+      case "lang": out.lang = take(); break;
       case "help": out.help = true; break;
       default: break;
     }
@@ -272,6 +327,9 @@ yuremote relay
   --max-streams <n>      concurrent streams per tunnel      (default 256)
   --request-timeout <ms> upstream response header deadline  (default 120000)
   --http-idle-timeout <ms> upstream HTTP response idle timeout (default 120000)
+  --check-update         check for a newer GitHub release and exit
+  --no-update-check      disable checks while running the relay
+  --lang <en|zh>         language for update messages (default en)
   --help
 
 Put this behind Caddy/nginx on 443 for certificates (see docs/DEPLOY-SERVER.md),
@@ -1140,7 +1198,7 @@ function cachePut(key, entry) {
       const visitorAddr = await listen(visitors, config.httpPort, config.httpHost);
       let tlsAddr = null;
       if (visitorTls) tlsAddr = await listen(visitorTls, config.tlsPort, config.tlsHost || config.httpHost);
-      log.info(`relay  v${RELAY_VERSION}`);
+      log.info(`relay version v${RELAY_VERSION}`);
   log.info(`agent  ${config.tlsCert ? "tls" : "tcp"} ${config.agentHost}:${agentAddr.port}`);
       log.info(`visitor http  ${config.httpHost}:${visitorAddr.port}`);
       if (tlsAddr) log.info(`visitor https ${config.tlsHost || config.httpHost}:${tlsAddr.port}`);
@@ -1179,7 +1237,7 @@ function clientIp(req) {
 // main
 // ───────────────────────────────────────────────────────────────────────────
 
-function main() {
+async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.version) {
     process.stdout.write(RELAY_VERSION + "\n");
@@ -1187,6 +1245,10 @@ function main() {
   }
   if (args.help) {
     console.log(USAGE);
+    return;
+  }
+  if (args.checkUpdate || args.latestTag) {
+    if (!await reportRelayUpdate(args)) process.exitCode = 1;
     return;
   }
   if (args.tokenFile) {
@@ -1226,10 +1288,17 @@ function main() {
   }
 
   const relay = createRelay(config);
-  relay.start().catch((error) => {
+  try {
+    await relay.start();
+  } catch (error) {
     log.error(`failed to start: ${error?.message || error}`);
     process.exit(1);
-  });
+  }
+  if (!args.noUpdateCheck) {
+    const check = () => void reportRelayUpdate(args, log.info);
+    check();
+    setInterval(check, UPDATE_CHECK_INTERVAL_MS).unref();
+  }
 
   const shutdown = (signal) => {
     log.info(`${signal} received, closing…`);
@@ -1244,4 +1313,4 @@ function main() {
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
 if (isMain) main();
 
-export { createRelay, tunnelIdFor, encodeFrame, createFrameReader, FRAME, parseArgs };
+export { createRelay, tunnelIdFor, encodeFrame, createFrameReader, FRAME, parseArgs, latestRelayTag };

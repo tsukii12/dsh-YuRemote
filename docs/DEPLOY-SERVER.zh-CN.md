@@ -28,11 +28,22 @@ sudo bash deploy-relay.sh
 | `yuremote` / `yuremote url` | 查看状态和访客地址 |
 | `yuremote log -f` | 实时查看服务日志 |
 | `yuremote restart` | 重启中转服务 |
+| `yuremote update --check` | 在 GitHub 检查 YuRemote 是否有新稳定版 |
+| `sudo yuremote update` | 安装新版本并重启中转 |
+| `sudo yuremote update --enable-auto` / `--disable-auto` | 开启或关闭每日自动安装 |
 | `yuremote token add` / `yuremote tokens` / `yuremote urls` | 添加另一台主机并查看隧道和地址 |
 | `yuremote token remove <id>` | 移除一台主机的中转令牌 |
 | `yuremote uninstall` | 卸载中转 |
 
 每台主机使用不同的令牌和隧道路径。令牌泄露时，删除旧令牌，生成新令牌并重连。如果代理无法连接，检查 DNS、代理端口、令牌和 TLS 模式。优先使用有效证书；自建 CA 时可在主机配置中使用 `tunnel.caFile`，而不是关闭验证。
+
+## 更新中转
+
+中转服务器有独立版本号，可在 `yuremote status` 和启动日志中查看。中转在启动时和每天检查 GitHub 上标签为 `relay-v*` 的新稳定版；插件或 App 发布不会触发中转更新。离线不影响中转运行。自动安装**默认关闭**。在使用 systemd 的 Linux 上，从下载的安装脚本文件运行安装（旧版需重新运行一次），然后执行 `sudo yuremote update --enable-auto`。执行 `sudo yuremote update --disable-auto` 停止定时安装，或执行 `yuremote update --check --lang zh` 以中文检查更新。
+
+更新会使用对应 GitHub 发布版本的 YuRemote 中转文件，重启时隧道会短暂断开。更新后会验证实际运行的版本；若新版本未通过健康检查，则回滚。不修改令牌、已保存设置、证书或其他服务。对于手动安装（包括在 Windows 上通过 Node.js 直接运行中转），可执行 `node tools/relay.mjs --check-update` 检查，再自行从发布版本替换文件。安装脚本和自动安装仅适用于使用 systemd 的 Linux。在启动中转时加入 `--no-update-check` 可关闭后台检查。
+
+发布中转更新时，提高 `tools/relay.mjs` 中的 `RELAY_VERSION`，并将安装脚本的镜像版本（`tools/deploy-relay.sh` 中的 `SELF_VERSION`）改为相同版本。在该提交上发布 GitHub 稳定版，使用 `relay-v0.7.0` 之类的标签。不要标记为 **Latest**，因为 App 会读取 GitHub 的 Latest 发布。更新程序从标签源码下载中转、安装脚本和图标，无需上传发布附件。
 
 ## 在反向代理后手动运行
 
