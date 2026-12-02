@@ -52,7 +52,9 @@ Release each component separately: the plugin uses `plugin-v<semver>` (`package.
 
 ## Get started
 
-1. [Install the plugin on the computer running DSH](docs/GETTING-STARTED.md#install-on-the-host), then restart DSH.
+1. Install the plugin on the computer running DSH:
+   - **From the DSH Web Plugins page:** Make sure `git --version` and `pnpm --version` work on the host. If pnpm is missing, run `npm i -g pnpm` or, if Corepack is installed, `corepack enable pnpm`. Open a new terminal and restart DSH from it so the DSH process sees the updated `PATH`. In **Plugins → Add plugin**, enter `https://github.com/tsukii12/dsh-YuRemote`, click **Install**, then **Enable now**.
+   - **From a local checkout:** Follow the [script installation instructions](docs/GETTING-STARTED.md#install-on-the-host), then restart DSH. The scripts do not need pnpm.
 2. In the DSH sidebar, open **Remote access → General**, enable remote access and set an access password.
 3. On the same Wi-Fi, choose how to connect:
    - **Browser:** Open the address shown under **Local network** and enter the password, or scan the pairing QR code with your phone’s camera.

@@ -52,7 +52,9 @@
 
 ## 快速开始
 
-1. [在运行 DSH 的主机上安装插件](docs/GETTING-STARTED.zh-CN.md#在主机上安装)，然后重启 DSH。
+1. 在运行 DSH 的主机上安装插件：
+   - **通过 DSH Web 插件页面安装：** 确认主机上可以运行 `git --version` 和 `pnpm --version`。如果没有 pnpm，请运行 `npm i -g pnpm`；如果已安装 Corepack，也可以运行 `corepack enable pnpm`。打开新终端并从中重启 DSH，让 DSH 进程读取更新后的 `PATH`。在 **插件 → 添加插件** 中输入 `https://github.com/tsukii12/dsh-YuRemote`，点击 **安装**，再点击 **立即启用**。
+   - **通过本地检出目录安装：** 按照[脚本安装说明](docs/GETTING-STARTED.zh-CN.md#在主机上安装)操作，然后重启 DSH。脚本不需要 pnpm。
 2. 在 DSH 侧栏打开 **远程访问 → 基本设置**，启用远程访问并设置访问密码。
 3. 在同一 Wi-Fi 下，选择一种连接方式：
    - **浏览器：** 打开 **局域网访问** 显示的地址并输入密码，也可用手机相机扫描配对二维码。

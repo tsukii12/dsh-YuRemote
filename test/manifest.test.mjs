@@ -14,6 +14,15 @@ const read = (rel) => readFileSync(join(root, rel), "utf8");
 const pluginVersion = JSON.parse(read("package.json")).version;
 const appVersion = /^version:\s*(\S+)/m.exec(read("app/pubspec.yaml"))?.[1];
 
+test("DSH plugin listings use YuRemote branding in both locales", () => {
+  const en = JSON.parse(read("locale/en.json")).meta;
+  const zh = JSON.parse(read("locale/zh.json")).meta;
+  assert.equal(en.title, "YuRemote");
+  assert.equal(zh.title, "YuRemote");
+  assert.match(en.description, /DeepSeek Harness \(DSH\).*YuRemote app.*browser.*relay/);
+  assert.match(zh.description, /鱼鱼远程 App.*浏览器.*DeepSeek Harness（DSH）.*中继/);
+});
+
 test("the plugin host, client and agent versions match package.json", () => {
   for (const [path, pattern] of [
     ["index.js", /PLUGIN_VERSION\s*=\s*"([^"]+)"/],
