@@ -5,6 +5,8 @@ versions are the plugin's own, not dsh's.
 
 ## Unreleased
 
+- YuRemote settings in DSH Web now have the same System → Light → Dark switch as the relay, with the choice remembered by the browser on the same origin.
+
 ## 0.8.2 — 2026-11-26
 
 - YuRemote remembers passwords in secure storage and reconnects silently when

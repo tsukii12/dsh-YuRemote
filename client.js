@@ -61,6 +61,9 @@ window.__ModuleLoader__.load({
     var MIN_PW = 8;             // matches the host's "≥8 recommended" rule (§3)
     var COPY_FEEDBACK_MS = 1600;
     var NOTE_MS = 4000;
+    var THEME_KEY = "yuremote-theme";
+    var THEME_ORDER = ["auto", "light", "dark"];
+    var THEME_LABEL = { auto: "themeAuto", light: "themeLight", dark: "themeDark" };
 
     // ── i18n ─────────────────────────────────────────────────────────────────
     // Two locales, inline. Keyed on <html lang>, which the host writes from the
@@ -73,6 +76,10 @@ window.__ModuleLoader__.load({
         navLabel: "远程访问",
         navTitle: "打开远程访问设置",
         pageSubtitle: "让 DSH 随你而行，安全连接你的每一台设备。",
+        themeAuto: "跟随系统",
+        themeLight: "浅色",
+        themeDark: "深色",
+        themeChange: "主题：{t}，点击切换",
         basicIntro: "连接准备",
         basicNote: "开启服务、设置密码，让其他设备安全访问这台电脑。",
         lanIntro: "同一网络，轻松连接",
@@ -230,6 +237,10 @@ window.__ModuleLoader__.load({
         navLabel: "Remote access",
         navTitle: "Open remote access settings",
         pageSubtitle: "Take DSH with you. Connect your devices securely.",
+        themeAuto: "System",
+        themeLight: "Light",
+        themeDark: "Dark",
+        themeChange: "Theme: {t}. Change theme",
         basicIntro: "Ready to connect",
         basicNote: "Enable the service and set a password for secure access to this computer.",
         lanIntro: "Same network. Simple connection.",
@@ -460,10 +471,32 @@ window.__ModuleLoader__.load({
       return h("img", { className: "yuremote-ico", src: BASE + "/assets/brand/yuremote-favicon.png", width: size, height: size, alt: "" });
     }
 
+    function ThemeButton(props) {
+      var theme = props.theme;
+      var label = t(THEME_LABEL[theme]);
+      var icon = theme === "auto" ? [
+        h("circle", { key: "rim", cx: 12, cy: 12, r: 8.5 }),
+        h("path", { key: "half", d: "M12 3.5a8.5 8.5 0 0 0 0 17Z", fill: "currentColor", stroke: "none" })
+      ] : theme === "light" ? [
+        h("circle", { key: "sun", cx: 12, cy: 12, r: 4 }),
+        h("path", { key: "rays", d: "M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2" })
+      ] : h("path", { d: "M20 14.2A8.2 8.2 0 0 1 9.8 4a8.5 8.5 0 1 0 10.2 10.2Z" });
+      return h("button", {
+        type: "button", className: "yuremote-theme", onClick: props.onChange,
+        title: label, "aria-label": t("themeChange", { t: label })
+      }, h("svg", { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.75, "aria-hidden": true }, icon));
+    }
+
     // ── stylesheet ───────────────────────────────────────────────────────────
     // Rendered inside the panel subtree (never appended to <head>), so it
     // unmounts with the section and cannot leak into the host UI. Only tokens:
     // light/dark and third-party skins are all handled by the cascade.
+    var DARK_PAGE_PALETTE = [
+      "color-scheme:dark;--yuremote-canvas:radial-gradient(ellipse at 95% 0,rgba(77,107,254,.15),transparent 55%),linear-gradient(180deg,#151b2b,#151517);",
+      "--yuremote-fg:#f9fafb;--yuremote-fg2:#cfd3d6;--yuremote-fg3:#adb4c1;--yuremote-line:#363d50;--yuremote-card:#232324;",
+      "--yuremote-soft:#2c2c2e;--yuremote-link:#9abaff;--yuremote-accent:#9abaff;--yuremote-btn:#405be0;--yuremote-ok:#75d5a4;--yuremote-err:#ff99a1;",
+      "--yuremote-page-edge:#363d50;--yuremote-page-raised:#323747;--yuremote-page-glass:#292d39;--yuremote-page-strip:#1d2230;--yuremote-page-input-edge:#5e6679"
+    ].join("");
     var CSS = [
       ".yuremote-ui,.yuremote-ui *,.yuremote-ui *::before,.yuremote-ui *::after{box-sizing:border-box}",
       // Token scope shared by the inline section and the overlay sheet, so both
@@ -730,41 +763,50 @@ window.__ModuleLoader__.load({
   ".yuremote-form .yuremote-check{flex:1 1 100%}",
   "@media (max-width:720px){.yuremote-form-grid{grid-template-columns:minmax(0,1fr)}}",
   "@media (max-width:560px){.yuremote-form-row .yuremote-field,.yuremote-form-row .yuremote-field-sm{flex:1 1 100%}.yuremote-form-row .yuremote-btn-inline{width:100%}}",
-      // App light palette: mistTop → mistBottom, 20px cards and capsule actions.
-      // Deliberately local to this page: dsh's theme and the picker stay untouched.
-      ".yuremote-page{height:100%;overflow-y:auto;overscroll-behavior:contain;padding:40px 40px 56px;background:radial-gradient(ellipse at 95% 0,rgba(128,166,255,.13),transparent 55%),linear-gradient(180deg,#ebf1fe,#f6f7fc);color-scheme:light}",
-      ".yuremote-page .yuremote-root{--yuremote-fg:#202632;--yuremote-fg2:#4f5562;--yuremote-fg3:#646974;--yuremote-line:#dce0e8;--yuremote-card:rgba(255,255,255,.88);--yuremote-soft:#f6f9fe;--yuremote-link:#4263db;--yuremote-accent:#4d6bfe;--yuremote-btn:#4d6bfe;--yuremote-btn-fg:#fff;--yuremote-ok:#18744c;--yuremote-err:#ba2636;gap:24px;max-width:none;color:var(--yuremote-fg);font-size:14px}",
+      ".yuremote-page{height:100%;overflow-y:auto;overscroll-behavior:contain;padding:40px 40px 56px;background:var(--yuremote-canvas);color-scheme:light;",
+      "--yuremote-canvas:radial-gradient(ellipse at 95% 0,rgba(128,166,255,.13),transparent 55%),linear-gradient(180deg,#ebf1fe,#f6f7fc);",
+      "--yuremote-fg:#202632;--yuremote-fg2:#4f5562;--yuremote-fg3:#646974;--yuremote-line:#dce0e8;--yuremote-card:rgba(255,255,255,.88);",
+      "--yuremote-soft:#f6f9fe;--yuremote-link:#4263db;--yuremote-accent:#4d6bfe;--yuremote-btn:#4d6bfe;--yuremote-btn-fg:#fff;--yuremote-ok:#18744c;--yuremote-err:#ba2636;",
+      "--yuremote-page-edge:rgba(255,255,255,.95);--yuremote-page-raised:#fff;--yuremote-page-glass:rgba(255,255,255,.75);--yuremote-page-strip:rgba(255,255,255,.52);--yuremote-page-input-edge:#a2a8b4}",
+      "@media (prefers-color-scheme:dark){.yuremote-page[data-yuremote-theme=auto]{" + DARK_PAGE_PALETTE + "}}",
+      ".yuremote-page[data-yuremote-theme=dark]{" + DARK_PAGE_PALETTE + "}",
+      ".yuremote-page .yuremote-root{--yuremote-fg:inherit;--yuremote-fg2:inherit;--yuremote-fg3:inherit;--yuremote-line:inherit;--yuremote-card:inherit;--yuremote-soft:inherit;",
+      "--yuremote-link:inherit;--yuremote-btn:inherit;--yuremote-btn-fg:inherit;--yuremote-ok:inherit;--yuremote-err:inherit;gap:24px;max-width:none;font-size:14px}",
       ".yuremote-page-inner{width:100%;max-width:1000px;margin:0 auto}",
       ".yuremote-page-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}",
-      ".yuremote-page-brand{width:56px;height:56px;display:grid;place-items:center;background:rgba(255,255,255,.8);border:1px solid #fff;border-radius:20px;box-shadow:0 4px 18px rgba(11,21,45,.05);flex:none}",
-      ".yuremote-page-heading{flex:1 1 200px;min-width:0}",
+      ".yuremote-page-brand{width:56px;height:56px;display:grid;place-items:center;background:var(--yuremote-page-glass);border:1px solid var(--yuremote-page-edge);border-radius:20px;box-shadow:0 4px 18px rgba(11,21,45,.05);flex:none}",
+      ".yuremote-page-heading{flex:1 1 0;min-width:0}",
+      ".yuremote-page-actions{display:flex;align-items:center;gap:8px;flex:none}",
+      ".yuremote-page .yuremote-theme{display:flex;flex:none;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1px solid var(--yuremote-line);border-radius:50%;background:var(--yuremote-soft);color:var(--yuremote-fg2);cursor:pointer}",
+      ".yuremote-page .yuremote-theme:focus-visible{outline:3px solid var(--yuremote-link);outline-offset:4px}",
       ".yuremote-page-title{margin:0;font-size:26px;font-weight:650;line-height:1.3;letter-spacing:-.03em}",
       ".yuremote-page-eyebrow{color:var(--yuremote-fg2);font-size:12px;letter-spacing:.08em;margin-bottom:3px}",
       ".yuremote-page .yuremote-page-sub{margin:8px 0 0;color:var(--yuremote-fg2);font-size:14px;line-height:1.6}",
       ".yuremote-page .yuremote-head{gap:16px}",
-      ".yuremote-page .yuremote-pill{height:30px;background:rgba(255,255,255,.75);padding:0 12px}",
-      ".yuremote-page .yuremote-tabbar{align-items:stretch;gap:4px;padding:5px;margin:0;border:1px solid rgba(255,255,255,.9);border-radius:999px;background:rgba(255,255,255,.52)}",
+      ".yuremote-page .yuremote-pill{height:30px;background:var(--yuremote-page-glass);padding:0 12px}",
+      ".yuremote-page .yuremote-tabbar{align-items:stretch;gap:4px;padding:5px;margin:0;border:1px solid var(--yuremote-page-edge);border-radius:999px;background:var(--yuremote-page-strip)}",
       ".yuremote-page .yuremote-tab{flex:1 0 auto;justify-content:center;gap:8px;margin:0;padding:11px 16px;border:0;border-radius:999px;font-size:14px;color:var(--yuremote-fg2)}",
-      ".yuremote-page .yuremote-tab:hover{background:rgba(255,255,255,.7);color:var(--yuremote-fg)}",
-      ".yuremote-page .yuremote-tab-on{background:#fff;color:var(--yuremote-link);font-weight:600;box-shadow:0 2px 8px rgba(11,21,45,.06)}",
+      ".yuremote-page .yuremote-tab:hover{background:var(--yuremote-page-glass);color:var(--yuremote-fg)}",
+      ".yuremote-page .yuremote-tab-on{background:var(--yuremote-page-raised);color:var(--yuremote-link);font-weight:600;box-shadow:0 2px 8px rgba(11,21,45,.06)}",
       ".yuremote-pane-intro{margin:0 4px 20px}",
       ".yuremote-page .yuremote-pane-title{font-size:18px;font-weight:600;margin:0 0 5px;letter-spacing:-.02em}",
       ".yuremote-page .yuremote-pane-note{font-size:13px;color:var(--yuremote-fg2);line-height:1.6}",
       ".yuremote-page .yuremote-stack,.yuremote-page .yuremote-lan{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start}",
-      ".yuremote-page .yuremote-card{background:var(--yuremote-card);border:1px solid rgba(255,255,255,.95);border-radius:20px;padding:24px;box-shadow:0 5px 24px rgba(11,21,45,.035)}",
+      ".yuremote-page .yuremote-card{background:var(--yuremote-card);border:1px solid var(--yuremote-page-edge);border-radius:20px;padding:24px;box-shadow:0 5px 24px rgba(11,21,45,.035)}",
       ".yuremote-page .yuremote-card-head{margin:0 0 18px;align-items:center}",
       ".yuremote-page .yuremote-card-title{font-size:15px;font-weight:600;line-height:22px}",
       ".yuremote-page .yuremote-label{font-size:13px;color:var(--yuremote-fg2);font-weight:500}",
       ".yuremote-page .yuremote-card-note{font-size:13px;line-height:1.65;margin:0 0 16px;color:var(--yuremote-fg2)}",
       ".yuremote-page .yuremote-hint{font-size:12px;line-height:1.7;margin-top:12px}",
-      ".yuremote-page .yuremote-input{height:44px;font-size:14px;border-radius:14px;background:var(--yuremote-soft);border-color:#a2a8b4;padding:0 12px}",
+      ".yuremote-page .yuremote-input{height:44px;font-size:14px;border-radius:14px;background:var(--yuremote-soft);border-color:var(--yuremote-page-input-edge);padding:0 12px}",
       ".yuremote-page .yuremote-btn{height:44px;font-size:13px;border-radius:999px;padding:0 18px}",
-      ".yuremote-page .yuremote-btn-ghost{background:#fff;border-color:var(--yuremote-line);color:var(--yuremote-fg2)}",
+      ".yuremote-page .yuremote-btn-ghost{background:var(--yuremote-page-raised);border-color:var(--yuremote-line);color:var(--yuremote-fg2)}",
       ".yuremote-page .yuremote-btn-sm{height:36px;font-size:12px;padding:0 14px}",
       ".yuremote-page .yuremote-pw-eye{top:5px;right:5px;height:34px;border-radius:10px;color:var(--yuremote-fg2)}",
       ".yuremote-page .yuremote-url-box{height:44px;font-size:13px;border-radius:14px;background:var(--yuremote-soft)}",
       ".yuremote-page .yuremote-toggle-row{margin:0 0 22px;padding:0 0 20px;border-bottom:1px solid var(--yuremote-line)}",
       ".yuremote-page .yuremote-switch-knob{background:#fff}",
+      "@media (max-width:560px){.yuremote-page-head{gap:10px}}",
       ".yuremote-page .yuremote-chip{height:26px;font-size:11.5px;padding:0 10px;background:var(--yuremote-soft)}",
       ".yuremote-page .yuremote-sub{font-size:13px;line-height:1.6;max-width:none}",
       ".yuremote-page .yuremote-form-row{gap:12px}",
@@ -2113,7 +2155,9 @@ window.__ModuleLoader__.load({
             h("div", { className: "yuremote-page-heading" },
               h("div", { className: "yuremote-page-eyebrow" }, "YuRemote"),
               h("h1", { className: "yuremote-page-title" }, t("navLabel"))),
-            h(StatusPill, { tone: tone })),
+            h("div", { className: "yuremote-page-actions" },
+              h(StatusPill, { tone: tone }),
+              h(ThemeButton, { theme: props.theme, onChange: props.onThemeChange }))),
           h("p", { className: "yuremote-page-sub" }, t("pageSubtitle"))) : h("div", { className: "yuremote-head" },
           // Title and status share a row (status right-aligned); the subtitle
           // owns the full width underneath, so a long sentence never pushes the
@@ -2603,6 +2647,28 @@ window.__ModuleLoader__.load({
       } catch (e) { /* the stylesheet is harmless if it outlives us */ }
     }
 
+    function readPageTheme() {
+      try {
+        var saved = localStorage.getItem(THEME_KEY);
+        if (THEME_ORDER.indexOf(saved) >= 0) return saved;
+      } catch (e) { /* storage may be unavailable */ }
+      return "auto";
+    }
+
+    function PanelPage() {
+      var state = useState(readPageTheme);
+      var theme = state[0];
+      var setTheme = state[1];
+      function changeTheme() {
+        var next = THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length];
+        setTheme(next);
+        try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* keep the in-page choice */ }
+      }
+      return h("div", { className: "yuremote-ui yuremote-page", "data-yuremote-theme": theme },
+        h("div", { className: "yuremote-page-inner" },
+          h(RemotePortalSection, { page: true, theme: theme, onThemeChange: changeTheme })));
+    }
+
     function apply(ctx) {
       // 0) Global stylesheet first: every surface below depends on it.
       try { mountBaseCss(ctx); } catch (e) { /* never fatal */ }
@@ -2630,11 +2696,7 @@ window.__ModuleLoader__.load({
 
           // … and the page it switches to.
           ctx.slots.inject("main", function () {
-            return ctx.slots.register({ name: "main", key: PANEL_ID }, function PanelPage() {
-              return h("div", { className: "yuremote-ui yuremote-page" },
-                h("div", { className: "yuremote-page-inner" },
-                  h(RemotePortalSection, { page: true })));
-            });
+            return ctx.slots.register({ name: "main", key: PANEL_ID }, PanelPage);
           });
 
           // The directory picker needs a surface of its own: the panel lives in
