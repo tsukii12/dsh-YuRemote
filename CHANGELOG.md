@@ -5,6 +5,8 @@ versions are the plugin's own, not dsh's.
 
 ## Unreleased
 
+- Fixed the checkout installer failing to parse in Windows PowerShell 5.1.
+
 ## 0.8.2 — 2026-11-26
 
 - YuRemote remembers passwords in secure storage and reconnects silently when
