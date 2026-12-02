@@ -5,6 +5,9 @@ versions are the plugin's own, not dsh's.
 
 ## Unreleased
 
+- Public relay settings entered as a bare address or with `auto://` now
+  survive a plugin restart.
+
 ## 0.8.2 — 2026-11-26
 
 - YuRemote remembers passwords in secure storage and reconnects silently when
