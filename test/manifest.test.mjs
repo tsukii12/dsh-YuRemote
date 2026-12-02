@@ -1,10 +1,5 @@
 /**
- * test/manifest.test.mjs — one release number for the plugin, app and relay.
- *
- * The version appears in the package manifest, the host half, the browser half, the
- * app, relay and deploy script. The deploy script
- * pins the mirror it downloads `relay.mjs` from, so a stale number there fetches an
- * older relay without any other symptom.
+ * test/manifest.test.mjs — check each component's copies independently.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,12 +7,35 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { RELAY_VERSION } from "../tools/relay.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(join(root, rel), "utf8");
 
-test("every copy of the version matches package.json", () => {
-  execFileSync(process.execPath, [join(root, "tools/sync-version.mjs"), "--check"], { stdio: "pipe" });
+const pluginVersion = JSON.parse(read("package.json")).version;
+const appVersion = /^version:\s*(\S+)/m.exec(read("app/pubspec.yaml"))?.[1];
+
+test("the plugin host, client and agent versions match package.json", () => {
+  for (const [path, pattern] of [
+    ["index.js", /PLUGIN_VERSION\s*=\s*"([^"]+)"/],
+    ["client.js", /CLIENT_VERSION\s*=\s*"([^"]+)"/],
+    ["lib/tunnel.mjs", /version:\s*"([^"]+)"/],
+  ]) {
+    assert.equal(pattern.exec(read(path))?.[1], pluginVersion, path);
+  }
+});
+
+test("the installer and app version copies match their own component", () => {
+  assert.equal(/SELF_VERSION="([^"]+)"/.exec(read("tools/deploy-relay.sh"))?.[1], RELAY_VERSION);
+  assert.ok(appVersion, "app/pubspec.yaml has no version");
+  assert.equal(/DSH_APP_VERSION', defaultValue: '([^']+)'/.exec(read("app/lib/state/app_info.dart"))?.[1], appVersion);
+});
+
+test("the release manifest reports the three component versions", () => {
+  const manifest = execFileSync(process.execPath, [join(root, "tools/release-manifest.mjs")], { encoding: "utf8" });
+  assert.deepEqual(JSON.parse(manifest), {
+    plugin: pluginVersion, app: appVersion.split("+")[0], relay: RELAY_VERSION,
+  });
 });
 
 test("the deploy script pins the mirror to its own version", () => {

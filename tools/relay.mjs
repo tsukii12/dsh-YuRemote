@@ -44,14 +44,14 @@ import net from "node:net";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 // ───────────────────────────────────────────────────────────────────────────
 // framing
 // ───────────────────────────────────────────────────────────────────────────
 
-/** Printed at startup and by --version, so an installed copy is identifiable. */
-const RELAY_VERSION = "0.8.2";
+/** Version of the standalone relay, reported by --version and health. */
+export const RELAY_VERSION = "0.6.2";
 const DEFAULT_TIMEOUT_MS = 120_000;
 const HEADER_END = Buffer.from("\r\n\r\n");
 
@@ -1241,7 +1241,7 @@ function main() {
   process.on("SIGTERM", () => shutdown("SIGTERM"));
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === join(dirname(process.argv[1]), "relay.mjs");
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
 if (isMain) main();
 
 export { createRelay, tunnelIdFor, encodeFrame, createFrameReader, FRAME, parseArgs };

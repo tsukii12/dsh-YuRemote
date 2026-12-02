@@ -35,7 +35,7 @@ export const inject = ["webServer"];
 
 const PLUGIN_NAME = "yuremote";
 // Bumped with package.json.
-const PLUGIN_VERSION = "0.8.2";
+const PLUGIN_VERSION = "0.6.2";
 const PREFIX = "/yuremote";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ASSET_DIR = join(HERE, "assets");

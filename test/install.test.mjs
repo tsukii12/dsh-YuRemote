@@ -5,6 +5,7 @@ import { chmodSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, readFileS
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { RELAY_VERSION } from "../tools/relay.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const skip = process.platform === "win32" ? "install.sh is for Linux / macOS" : false;
@@ -240,7 +241,6 @@ sleep() { :; }`);
 });
 
 test("migrated TLS status does not report defaults when the copied config is unreadable", { skip }, (t) => {
-  const { version } = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
   const sandbox = home([]);
   const state = join(sandbox, "state");
   chmodSync(sandbox, 0o755);
@@ -269,7 +269,7 @@ LANG_MODE=en
   writeFileSync(join(sandbox, "systemctl"), '#!/bin/sh\ncase "$1" in is-active) exit 0 ;; is-enabled) echo enabled ;; esac\n', { mode: 0o755 });
   writeFileSync(join(sandbox, "curl"), `#!/bin/sh
 [ "$*" = "-fsS --max-time 3 http://127.0.0.1:18080/__relay/health" ] || exit 1
-printf '%s\\n' '{"version":"${version}","tunnels":[]}'
+printf '%s\\n' '{"version":"${RELAY_VERSION}","tunnels":[]}'
 `, { mode: 0o755 });
   const installed = spawnSync("bash", ["-s"], {
     input: `BIN=${manager} SAVED_INSTALLER=${sandbox}/deploy-relay.sh\nok() { :; }\n${shellFunction("install_yuremote").replaceAll("/var/lib/yuremote-relay", state)}\ninstall_yuremote\n`,
@@ -279,7 +279,7 @@ printf '%s\\n' '{"version":"${version}","tunnels":[]}'
   const env = { ...process.env, PATH: `${sandbox}:${process.env.PATH}` };
   const readable = spawnSync(manager, ["status"], { env, encoding: "utf8" });
   assert.equal(readable.status, 0, readable.stderr);
-  assert.ok(readable.stdout.split("\n").includes(`version     v${version}`));
+  assert.ok(readable.stdout.split("\n").includes(`version     v${RELAY_VERSION}`));
   assert.match(readable.stdout, /^agent port  relay\.test:9443 \(TLS\)$/m);
   assert.match(readable.stdout, /^visitor     0\.0\.0\.0:8443 \(TLS, CA certificate\)$/m);
   assert.match(readable.stdout, /^endpoint    tls:\/\/relay\.test:9443$/m);
