@@ -109,7 +109,7 @@ class PortalSession implements DshHttpAuthPolicy {
 
   @override
   Map<String, String> headersFor(Uri uri) {
-    if (!_owns(uri)) throw ArgumentError('Portal credentials cannot leave their base.');
+    if (!_owns(uri)) throw ArgumentError('YuRemote credentials cannot leave their base.');
     final now = _now();
     final cookies = _cookies.where((cookie) {
       final path = cookie.path ?? '/';
@@ -135,7 +135,7 @@ class PortalSession implements DshHttpAuthPolicy {
 
   @override
   Future<void> receiveCookies(Uri uri, List<String> cookies) async {
-    if (!_owns(uri)) throw ArgumentError('Unexpected portal cookie origin.');
+    if (!_owns(uri)) throw ArgumentError('Unexpected YuRemote cookie origin.');
     for (final raw in cookies) {
       Cookie cookie;
       try { cookie = Cookie.fromSetCookieValue(raw); } on FormatException { continue; }

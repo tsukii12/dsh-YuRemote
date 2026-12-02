@@ -4944,7 +4944,7 @@ class L10nZh extends L10n {
   String get portalAppName => '鱼鱼远程';
 
   @override
-  String get portalRemoteOnly => '连接 DeepSeek Harness 的 YuRemote 门户，引擎仅在远程主机运行。';
+  String get portalRemoteOnly => '通过 YuRemote 连接 DeepSeek Harness，引擎仅在远程主机运行。';
 
   @override
   String get portalAddress => '服务器地址';

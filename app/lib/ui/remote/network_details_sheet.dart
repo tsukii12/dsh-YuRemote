@@ -34,7 +34,7 @@ class RemoteNetworkDetailsSheet extends ConsumerWidget {
             SheetGroup(
               children: [
                 _NetworkValue(label: l10n.remoteHost, value: name),
-                _NetworkValue(label: l10n.hostDetailsConnectionType, value: 'Portal HTTP / WebSocket'),
+                _NetworkValue(label: l10n.hostDetailsConnectionType, value: 'YuRemote HTTP / WebSocket'),
                 _NetworkValue(label: l10n.commonStatus, value: status.summary),
               ],
             ),

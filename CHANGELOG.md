@@ -5,6 +5,8 @@ versions are the plugin's own, not dsh's.
 
 ## Unreleased
 
+- Replace legacy names in YuRemote’s settings, sign-in, diagnostics, installer and app connection messages with YuRemote wording.
+
 - YuRemote settings in DSH Web now have the same System → Light → Dark switch as the relay, with the choice remembered by the browser on the same origin.
 - DSH now lists the plugin as YuRemote in English and Chinese, with a description covering the mobile app, browser, and relay.
 - The READMEs now show how to install YuRemote by GitHub URL in DSH Web and explain that the DSH host needs Git and pnpm on `PATH` for this method.

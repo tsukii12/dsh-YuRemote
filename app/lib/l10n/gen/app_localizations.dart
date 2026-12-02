@@ -9011,7 +9011,7 @@ abstract class L10n {
   /// No description provided for @portalRemoteOnly.
   ///
   /// In zh, this message translates to:
-  /// **'连接 DeepSeek Harness 的 YuRemote 门户，引擎仅在远程主机运行。'**
+  /// **'通过 YuRemote 连接 DeepSeek Harness，引擎仅在远程主机运行。'**
   String get portalRemoteOnly;
 
   /// No description provided for @portalAddress.

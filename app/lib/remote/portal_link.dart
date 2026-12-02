@@ -127,7 +127,7 @@ class PortalHostLink extends HostLink {
           maxResponseBytes: 16384,
         );
         _ensureOpen();
-        if (health.statusCode != 200) throw DshHttpException(health.statusCode, 'Portal unavailable');
+        if (health.statusCode != 200) throw DshHttpException(health.statusCode, 'YuRemote unavailable');
         passwordPosts++;
         await session.login(password, deviceInfo: deviceInfo);
         _ensureOpen();
