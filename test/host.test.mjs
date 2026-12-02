@@ -296,6 +296,7 @@ test("binds, stops (idempotently) and rebinds on an ephemeral port", async () =>
   await gw.start();
   const first = gw.status();
   assert.equal(first.running, true);
+  assert.equal(first.pluginVersion, "9.9.9-test");
   assert.equal(first.state, "listening");
   assert.ok(first.port > 0);
   assert.match(first.urls[0], /^http:\/\/127\.0\.0\.1:\d+\/$/);

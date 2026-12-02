@@ -21,6 +21,16 @@ YuRemote is a remote-access plugin and mobile app for DSH. Your computer keeps r
 - **Mobile app:** Continue chats, stream replies and respond to approval requests on iOS or Android. Browse workspaces and attach files when the host supports it.
 - **Connections and devices:** Connect directly on your LAN or use a relay you run. Sign in with a password or a one-time pairing QR code, and revoke device access from the host.
 
+### Three independent versions
+
+| Component | Where it runs | Where to check its version |
+| --- | --- | --- |
+| Plugin | In DSH on your computer, where it provides remote access | Remote access → General → Plugin version |
+| Mobile App | The iOS / Android client on your phone | Version information in the App |
+| Relay | Your own server, where it connects remote devices to the host | Run `yuremote status` on the server |
+
+Release each component separately: the plugin uses `plugin-v<semver>` (`package.json`), the App uses `v<semver>` (`app/pubspec.yaml`), and the relay uses `relay-v<semver>` (`RELAY_VERSION` in `tools/relay.mjs`). Plugin and relay update checks only look at their own stable tag prefixes. **Only App releases are marked Latest**, because the App reads that GitHub release. See [the release process](CONTRIBUTING.md).
+
 ## Screenshots
 
 <div align="center">
