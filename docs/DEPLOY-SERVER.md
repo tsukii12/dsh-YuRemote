@@ -28,11 +28,22 @@ Open the chosen visitor port (normally TCP **443** for HTTPS) and the agent port
 | `yuremote` / `yuremote url` | Status and visitor URL |
 | `yuremote log -f` | Follow service logs |
 | `yuremote restart` | Restart the relay service |
+| `yuremote update --check` | Check GitHub for a newer stable YuRemote release |
+| `sudo yuremote update` | Install the newer release and restart the relay |
+| `sudo yuremote update --enable-auto` / `--disable-auto` | Turn daily automatic installation on or off |
 | `yuremote token add` / `yuremote tokens` / `yuremote urls` | Add another host and list tunnels and URLs |
 | `yuremote token remove <id>` | Remove a host's relay token |
 | `yuremote uninstall` | Remove the installed relay |
 
 Each host uses a different token and tunnel path. If a token leaks, remove it, create a replacement, and reconnect the host. If the agent cannot connect, check DNS, the agent port, the token and the configured TLS mode. Prefer a valid certificate; for your own CA use `tunnel.caFile` in host configuration instead of disabling verification.
+
+## Update the relay
+
+The relay server has its own version, shown in `yuremote status` and the relay startup log. It checks GitHub for stable `relay-v*` releases at startup and once a day; plugin or app releases do not trigger an update. Being offline does not stop the relay. Automatic installation is **off by default**. To opt in on Linux with systemd, first run the installer from a downloaded file (rerun it once if upgrading an older installation), then run `sudo yuremote update --enable-auto`. Use `sudo yuremote update --disable-auto` to stop scheduled installation, or `yuremote update --check --lang zh` to check in Chinese.
+
+An update replaces YuRemote relay files from the matching GitHub release and briefly disconnects tunnels while restarting the relay. It verifies the running version and rolls back if the new relay is unhealthy. It leaves tokens, saved settings, certificates, and other services alone. Manual setups, including a relay run directly with Node.js on Windows, can use `node tools/relay.mjs --check-update` and replace their files from the release themselves; the installer and automatic application require Linux with systemd. Use `--no-update-check` on the relay process to turn off background checks.
+
+To publish a relay update, bump `RELAY_VERSION` in `tools/relay.mjs` and match the installer's mirror pin (`SELF_VERSION` in `tools/deploy-relay.sh`). Publish a stable GitHub release from that commit with a tag such as `relay-v0.7.0`. Do not mark it **Latest**; the App uses GitHub's Latest release. The updater downloads the relay, installer, and favicon from the tagged source, so no release assets are needed.
 
 ## Run the relay behind a reverse proxy
 

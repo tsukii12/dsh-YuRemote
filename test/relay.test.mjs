@@ -27,7 +27,7 @@ import { createHash } from "node:crypto";
 import { exercisePageTheme } from "./page-theme.mjs";
 
 import { apply } from "../index.js";
-import { createRelay, RELAY_VERSION, tunnelIdFor } from "../tools/relay.mjs";
+import { createRelay, latestRelayTag, RELAY_VERSION, tunnelIdFor } from "../tools/relay.mjs";
 import { createGateway } from "../lib/gateway.mjs";
 import { createTunnel } from "../lib/tunnel.mjs";
 import * as agentFraming from "../lib/tunnel.mjs";
@@ -39,6 +39,38 @@ const TLS_CERT = join(HERE, "fixtures", "tls", "cert.pem");
 const TLS_KEY = join(HERE, "fixtures", "tls", "key.pem");
 const cleanups = [];
 const dirs = [];
+
+test("relay update check compares stable GitHub release versions numerically", async () => {
+  const response = (...releases) => async (url, { headers }) => {
+    assert.equal(url, "https://api.github.com/repos/tsukii12/dsh-YuRemote/releases?per_page=100&page=1");
+    assert.equal(headers["User-Agent"], "YuRemote-relay");
+    return Response.json(releases);
+  };
+  const relay = { tag_name: "relay-v1.10.0" };
+  assert.equal(await latestRelayTag("1.9.9", response({ tag_name: "relay-v1.9.10" }, relay)), "relay-v1.10.0");
+  assert.equal(await latestRelayTag("1.10.1", response(relay)), null);
+  assert.equal(await latestRelayTag("1.10.0", response(relay)), null);
+  assert.equal(await latestRelayTag("1.9.9", response(
+    { tag_name: "v3.0.0" },
+    { tag_name: "plugin-v3.0.0" },
+    { tag_name: "app-v3.0.0" },
+    { tag_name: "relay-v2.0.0", prerelease: true },
+    { tag_name: "relay-v2.0.0", draft: true },
+    { tag_name: "relay-v2.0.0/extra" },
+  )), null);
+  await assert.rejects(latestRelayTag("1.9.9", async () => new Response(null, { status: 403 })), /GitHub HTTP 403/);
+});
+
+test("relay update check searches older GitHub release pages", async () => {
+  const response = async (url) => {
+    if (url.endsWith("&page=1")) {
+      return Response.json([{ tag_name: "app-v2.1.0" }], { headers: { link: '<next>; rel="next"' } });
+    }
+    assert.ok(url.endsWith("&page=2"));
+    return Response.json([{ tag_name: "relay-v2.0.0" }]);
+  };
+  assert.equal(await latestRelayTag("1.9.9", response), "relay-v2.0.0");
+});
 
 function tmpDir() {
   const dir = mkdtempSync(join(tmpdir(), "yuremote-relay-"));
@@ -545,6 +577,9 @@ test("serves the relay's own health endpoint without touching the tunnel", async
   const health = JSON.parse(res.body.toString());
   assert.equal(health.ok, true);
   assert.equal(health.version, RELAY_VERSION);
+  const version = spawnSync(process.execPath, [fileURLToPath(new URL("../tools/relay.mjs", import.meta.url)), "--version"], { encoding: "utf8" });
+  assert.equal(version.status, 0, version.stderr);
+  assert.equal(health.version, version.stdout.trim());
   assert.equal(health.tunnels.length, 1);
   assert.equal(health.tunnels[0].connected, false, "nothing is connected yet");
 });

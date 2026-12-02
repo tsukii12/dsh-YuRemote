@@ -13,6 +13,8 @@ versions are YuRemote's own, not DSH's.
 - Public relay settings entered as a bare address or with `auto://` now
   survive a plugin restart.
 
+- **Relay server 0.7.0:** Checks GitHub for stable `relay-v*` releases. Linux systemd installations support `yuremote update`, opt-in daily automatic updates, and rollback on failed health checks. **中转服务器 0.7.0：** 检查稳定的 `relay-v*` 发布；使用 systemd 的 Linux 支持 `yuremote update`、可选的每日自动更新，以及健康检查失败时回滚。
+
 ## 0.8.2 — 2026-11-26
 
 - YuRemote remembers passwords in secure storage and reconnects silently when
