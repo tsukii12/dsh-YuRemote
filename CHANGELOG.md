@@ -1,9 +1,11 @@
 # Changelog
 
 All notable changes to this project. The format is loosely [Keep a Changelog](https://keepachangelog.com/);
-versions are the plugin's own, not dsh's.
+versions are YuRemote's own, not DSH's.
 
 ## Unreleased
+
+- The YuRemote plugin, app and relay now share version 0.8.2. The running relay reports its version in its health endpoint and in `yuremote status`. 鱼鱼远程插件、应用和中继统一为 0.8.2；中继健康检查和 `yuremote status` 会显示正在运行的中继版本。
 
 ## 0.8.2 — 2026-11-26
 

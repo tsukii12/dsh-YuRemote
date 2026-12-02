@@ -19,7 +19,7 @@ set -euo pipefail
 
 if [ ! -x "$0" ] && [ -f "$0" ]; then chmod +x "$0" 2>/dev/null || true; fi
 
-SELF_VERSION="0.6.2"
+SELF_VERSION="0.8.2"
 
 RELAY_DIR=/opt/yuremote-relay
 STATE_DIR=/var/lib/yuremote-relay
@@ -413,6 +413,7 @@ case "${1:-status}" in
         let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{
           const paint=(code,v)=>process.stdout.isTTY?`\u001b[${code}m${v}\u001b[0m`:v;
           let j;try{j=JSON.parse(s)}catch(e){console.log("tunnel      unreadable response");return}
+          if(j.version) console.log("version     v"+j.version);
           const t=j.tunnels[0];
           if(!t){console.log("tunnel      "+paint(33,"none registered"));return}
           const st=t.connected?paint(32,"connected"):paint(31,"offline");

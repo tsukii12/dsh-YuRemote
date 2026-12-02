@@ -1,13 +1,14 @@
 /**
- * test/manifest.test.mjs — one release number, five places.
+ * test/manifest.test.mjs — one release number for the plugin, app and relay.
  *
  * The version appears in the package manifest, the host half, the browser half, the
- * relay and the deploy script. The deploy script is the one that matters most: it
+ * app, relay and deploy script. The deploy script
  * pins the mirror it downloads `relay.mjs` from, so a stale number there fetches an
  * older relay without any other symptom.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -15,26 +16,8 @@ import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(join(root, rel), "utf8");
 
-const version = JSON.parse(read("package.json")).version;
-
-/** Pull the first capture of `pattern` out of `text`, failing loudly when absent. */
-function grab(text, pattern, what) {
-  const m = text.match(pattern);
-  assert.ok(m, `could not find the version in ${what}`);
-  return m[1];
-}
-
 test("every copy of the version matches package.json", () => {
-  const found = {
-    "index.js": grab(read("index.js"), /PLUGIN_VERSION\s*=\s*"([^"]+)"/, "index.js"),
-    "client.js": grab(read("client.js"), /CLIENT_VERSION\s*=\s*"([^"]+)"/, "client.js"),
-    "lib/tunnel.mjs": grab(read("lib/tunnel.mjs"), /version:\s*"([^"]+)"/, "lib/tunnel.mjs"),
-    "tools/relay.mjs": grab(read("tools/relay.mjs"), /RELAY_VERSION\s*=\s*"([^"]+)"/, "tools/relay.mjs"),
-    "tools/deploy-relay.sh": grab(read("tools/deploy-relay.sh"), /SELF_VERSION="([^"]+)"/, "tools/deploy-relay.sh"),
-  };
-  for (const [file, value] of Object.entries(found)) {
-    assert.equal(value, version, `${file} says ${value}, package.json says ${version}`);
-  }
+  execFileSync(process.execPath, [join(root, "tools/sync-version.mjs"), "--check"], { stdio: "pipe" });
 });
 
 test("the deploy script pins the mirror to its own version", () => {

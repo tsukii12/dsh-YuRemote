@@ -1,6 +1,6 @@
 {
   "name": "yuremote",
-  "version": "0.6.2",
+  "version": "0.8.2",
   "description": "为 DeepSeek Harness 添加远程访问能力，支持局域网和公网访问。Remote access for DeepSeek Harness: LAN and public access.",
   "type": "module",
   "main": "index.js",
@@ -35,7 +35,8 @@
     "test": "node --test test/*.test.mjs",
     "test:host": "node --test test/host.test.mjs",
     "test:relay": "node --test test/relay.test.mjs",
-    "relay": "node tools/relay.mjs"
+    "relay": "node tools/relay.mjs",
+    "version:sync": "node tools/sync-version.mjs"
   },
   "dsh": {
     "bundle": {

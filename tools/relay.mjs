@@ -51,7 +51,7 @@ import { dirname, join } from "node:path";
 // ───────────────────────────────────────────────────────────────────────────
 
 /** Printed at startup and by --version, so an installed copy is identifiable. */
-const RELAY_VERSION = "0.6.2";
+const RELAY_VERSION = "0.8.2";
 const DEFAULT_TIMEOUT_MS = 120_000;
 const HEADER_END = Buffer.from("\r\n\r\n");
 
@@ -852,6 +852,7 @@ function cachePut(key, entry) {
     if (url.pathname === "/__relay/health" || url.pathname === "/healthz") {
       const body = Buffer.from(JSON.stringify({
         ok: true,
+        version: RELAY_VERSION,
         uptimeMs: Date.now() - startedAt,
         tunnels: [...tunnels.values()].map((t) => ({
           id: t.id,

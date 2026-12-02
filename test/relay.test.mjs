@@ -544,6 +544,8 @@ test("serves the relay's own health endpoint without touching the tunnel", async
   assert.equal(res.status, 200);
   const health = JSON.parse(res.body.toString());
   assert.equal(health.ok, true);
+  const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  assert.equal(health.version, version);
   assert.equal(health.tunnels.length, 1);
   assert.equal(health.tunnels[0].connected, false, "nothing is connected yet");
 });
