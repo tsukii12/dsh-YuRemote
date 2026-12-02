@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Remote Portal",
-    "description": "Put a password-protected LAN gateway in front of the DeepSeek Harness Web UI — pair a phone by QR code."
+    "title": "YuRemote",
+    "description": "Access DeepSeek Harness (DSH) from the YuRemote app or a browser, over your local network or through a relay."
   }
 }
