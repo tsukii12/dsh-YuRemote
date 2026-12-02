@@ -1,6 +1,6 @@
 {
   "portalAppName": "YuRemote",
-  "portalRemoteOnly": "Connect to DeepSeek Harness through YuRemote. The engine stays on your host.",
+  "portalRemoteOnly": "Connect to a YuRemote portal for DeepSeek Harness. The engine stays on your host.",
   "portalAddress": "Server address",
   "portalName": "Server name",
   "portalNameRequired": "Enter a server name.",

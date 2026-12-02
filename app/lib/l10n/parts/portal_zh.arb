@@ -1,6 +1,6 @@
 {
   "portalAppName": "鱼鱼远程",
-  "portalRemoteOnly": "通过 YuRemote 连接 DeepSeek Harness，引擎仅在远程主机运行。",
+  "portalRemoteOnly": "连接 DeepSeek Harness 的 YuRemote 门户，引擎仅在远程主机运行。",
   "portalAddress": "服务器地址",
   "portalName": "服务器名称",
   "portalNameRequired": "请输入服务器名称。",

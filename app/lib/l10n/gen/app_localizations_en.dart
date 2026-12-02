@@ -5271,7 +5271,7 @@ class L10nEn extends L10n {
   String get portalAppName => 'YuRemote';
 
   @override
-  String get portalRemoteOnly => 'Connect to DeepSeek Harness through YuRemote. The engine stays on your host.';
+  String get portalRemoteOnly => 'Connect to a YuRemote portal for DeepSeek Harness. The engine stays on your host.';
 
   @override
   String get portalAddress => 'Server address';

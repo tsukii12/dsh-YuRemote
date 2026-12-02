@@ -5,7 +5,7 @@ versions are YuRemote's own, not DSH's.
 
 ## Unreleased
 
-- Replace legacy names in YuRemote’s settings, sign-in, diagnostics, installer and app connection messages with YuRemote wording.
+- Use YuRemote consistently in plugin settings, web sign-in, diagnostics and installer output.
 - YuRemote documents the plugin, App and relay as independently versioned components. Host settings identify the plugin version; relay health and `yuremote status` identify the running relay version. 鱼鱼远程说明插件、App 和中继各自维护版本号；主机设置显示插件版本，中继健康检查和 `yuremote status` 显示正在运行的中继版本。
 - YuRemote settings in DSH Web now have the same System → Light → Dark switch as the relay, with the choice remembered by the browser on the same origin.
 - DSH now lists the plugin as YuRemote in English and Chinese, with a description covering the mobile app, browser, and relay.

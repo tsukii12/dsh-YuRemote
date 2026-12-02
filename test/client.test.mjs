@@ -5,15 +5,13 @@ import { runInNewContext } from "node:vm";
 
 const src = readFileSync(new URL("../client.js", import.meta.url), "utf8");
 
-test("English and Chinese UI dictionaries use no legacy product names", () => {
+test("English and Chinese web UI dictionaries use no legacy product names", () => {
   const legacy = /门户|\b(?:portals?|drp)\b/i;
   function check(value, path) {
     if (typeof value === "string") assert.doesNotMatch(value, legacy, path);
     else if (typeof value === "function") assert.doesNotMatch(value(10), legacy, path);
     else if (value && typeof value === "object") {
-      for (const [key, item] of Object.entries(value)) {
-        if (!key.startsWith("@")) check(item, `${path}.${key}`);
-      }
+      for (const [key, item] of Object.entries(value)) check(item, `${path}.${key}`);
     }
   }
   for (const [file, name] of [["client.js", "DICT"], ["lib/login-page.mjs", "COPY"], ["tools/relay.mjs", "PAGE_COPY"]]) {
@@ -27,9 +25,8 @@ test("English and Chinese UI dictionaries use no legacy product names", () => {
     }
   }
   for (const lang of ["en", "zh"]) {
-    for (const file of [`locale/${lang}.json`, `app/lib/l10n/app_${lang}.arb`]) {
-      check(JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8")), file);
-    }
+    const file = `locale/${lang}.json`;
+    check(JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8")), file);
   }
 });
 

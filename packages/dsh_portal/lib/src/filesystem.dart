@@ -40,36 +40,36 @@ class PortalFileSystem {
   static Map<String, dynamic> _decode(DshHttpResponse response) {
     if (response.statusCode == 401 || response.statusCode == 403 ||
         (response.statusCode >= 300 && response.statusCode < 400)) {
-      throw DshHttpException(response.statusCode, 'YuRemote filesystem request refused');
+      throw DshHttpException(response.statusCode, 'Portal filesystem request refused');
     }
     Object? decoded;
     try { decoded = jsonDecode(response.text); } on FormatException {
-      throw const DshProtocolException('Invalid YuRemote filesystem response');
+      throw const DshProtocolException('Invalid portal filesystem response');
     }
     final value = _object(decoded);
     if (value['ok'] == false) {
-      throw DshRemoteException(value['code'] as String? ?? 'portal/fs-failed', 'YuRemote filesystem request failed');
+      throw DshRemoteException(value['code'] as String? ?? 'portal/fs-failed', 'Portal filesystem request failed');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw DshHttpException(response.statusCode, 'YuRemote filesystem request failed');
+      throw DshHttpException(response.statusCode, 'Portal filesystem request failed');
     }
-    if (value['ok'] != true) throw const DshProtocolException('Invalid YuRemote filesystem response');
+    if (value['ok'] != true) throw const DshProtocolException('Invalid portal filesystem response');
     return value;
   }
 
   static Map<String, dynamic> _object(Object? value) {
-    if (value is! Map<String, dynamic>) throw const DshProtocolException('Invalid YuRemote filesystem response');
+    if (value is! Map<String, dynamic>) throw const DshProtocolException('Invalid portal filesystem response');
     return value;
   }
 
   static String _path(Map<String, dynamic> value) {
     final path = value['path'];
-    if (path is! String || path.isEmpty) throw const DshProtocolException('Missing YuRemote folder path');
+    if (path is! String || path.isEmpty) throw const DshProtocolException('Missing portal folder path');
     return path;
   }
 
   static List<DirectoryEntry> _entries(Object? value) {
-    if (value is! List) throw const DshProtocolException('Missing YuRemote folder entries');
+    if (value is! List) throw const DshProtocolException('Missing portal folder entries');
     return [for (final raw in value) DirectoryEntry.fromJson({..._object(raw), 'path': _path(_object(raw))})];
   }
 }
