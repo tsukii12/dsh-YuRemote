@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Install yuremote into one or more DeepSeek Harness profiles.
 

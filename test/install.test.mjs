@@ -37,6 +37,11 @@ function run(dshHome, ...args) {
 const bundles = (dshHome, name) =>
   JSON.parse(readFileSync(join(dshHome, "profiles", name, "package.json"), "utf8")).dsh.profile.bundles;
 
+test("install.ps1 has a UTF-8 BOM for Windows PowerShell 5.1", () => {
+  const script = readFileSync(join(ROOT, "install.ps1"));
+  assert.deepEqual(script.subarray(0, 3), Buffer.from([0xef, 0xbb, 0xbf]));
+});
+
 test("install.sh with no -p installs into the profiles that exist (a server with only dsh web)", { skip }, (t) => {
   const dshHome = home(["web"]);
   t.after(() => rmSync(dshHome, { recursive: true, force: true }));

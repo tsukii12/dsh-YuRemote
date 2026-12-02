@@ -5,6 +5,7 @@ versions are the plugin's own, not dsh's.
 
 ## Unreleased
 
+- Fixed the checkout installer failing to parse in Windows PowerShell 5.1.
 - DSH now lists the plugin as YuRemote in English and Chinese, with a description covering the mobile app, browser, and relay.
 - The READMEs now show how to install YuRemote by GitHub URL in DSH Web and explain that the DSH host needs Git and pnpm on `PATH` for this method.
 - Public relay settings entered as a bare address or with `auto://` now
