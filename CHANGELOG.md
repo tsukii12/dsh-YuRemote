@@ -5,6 +5,8 @@ versions are the plugin's own, not dsh's.
 
 ## Unreleased
 
+- The READMEs now show how to install YuRemote by GitHub URL in DSH Web and explain that the DSH host needs Git and pnpm on `PATH` for this method.
+
 ## 0.8.2 — 2026-11-26
 
 - YuRemote remembers passwords in secure storage and reconnects silently when
