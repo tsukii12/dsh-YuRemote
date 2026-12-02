@@ -10,6 +10,7 @@ import { createPluginUpdater } from "../lib/plugin-update.mjs";
 const run = promisify(execFile);
 const CURRENT = "1.2.9";
 const NEXT = "1.2.10";
+const TAG = `plugin-v${NEXT}`;
 const manifest = (version) => ({ name: "yuremote", version, dsh: { bundle: { patch: "./cordis.patch.yml" } } });
 const SHA = "a".repeat(40);
 const source = "github:tsukii12/dsh-YuRemote";
@@ -31,16 +32,13 @@ async function fixture(t, { linked = false, getManager = () => null, fetchReleas
   return { root, options, profileDir, pluginDir };
 }
 
-function releaseFixture(sha = SHA, { tag = `v${NEXT}`, components } = {}) {
+function releaseFixture(sha = SHA) {
   return async (url) => {
     assert.equal(new URL(url).origin, "https://api.github.com");
     const path = new URL(url).pathname;
-    if (path.endsWith("/releases")) return Response.json([{ tag_name: tag }]);
-    if (path.endsWith("/contents/yuremote-release.json") && new URL(url).searchParams.get("ref") === tag) {
-      return components === undefined ? new Response(null, { status: 404 }) : Response.json(components);
-    }
-    if (path.endsWith(`/commits/${tag}`)) return Response.json({ sha });
-    if (path.endsWith("/contents/package.json") && [tag, sha].includes(new URL(url).searchParams.get("ref"))) {
+    if (path.endsWith("/releases")) return Response.json([{ tag_name: TAG }]);
+    if (path.endsWith(`/commits/${TAG}`)) return Response.json({ sha });
+    if (path.endsWith("/contents/package.json") && new URL(url).searchParams.get("ref") === sha) {
       return Response.json(manifest(NEXT));
     }
     throw new Error("Unexpected release request");
@@ -62,18 +60,20 @@ test("release checks coalesce, compare numerical versions, and back off quietly 
   assert.equal(a.available, true);
   assert.equal(a.current, CURRENT);
   assert.equal(a.latest, NEXT);
-  assert.equal(a.notesUrl, `https://github.com/tsukii12/dsh-YuRemote/releases/tag/v${NEXT}`);
-  assert.equal(calls, 3);
+  assert.equal(a.notesUrl, `https://github.com/tsukii12/dsh-YuRemote/releases/tag/${TAG}`);
+  assert.equal(calls, 1);
   offline = true;
   clock += 60 * 60 * 1000;
   assert.equal((await updater.check()).available, false);
   assert.equal((await updater.check()).problem, null);
-  assert.equal(calls, 4);
+  assert.equal(calls, 2);
 });
 
-test("an App-only release does not prompt a plugin that's already current", async (t) => {
+test("App and relay releases do not prompt a plugin that's already current", async (t) => {
   const { options } = await fixture(t, {
-    fetchRelease: releaseFixture(SHA, { tag: "v2.0.0", components: { plugin: CURRENT, app: "2.0.0", relay: CURRENT } }),
+    fetchRelease: async () => Response.json([
+      { tag_name: "v2.0.0" }, { tag_name: "relay-v3.0.0" }, { tag_name: `plugin-v${CURRENT}` },
+    ]),
   });
   const updater = createPluginUpdater(options);
   const status = await updater.check();
@@ -83,38 +83,37 @@ test("an App-only release does not prompt a plugin that's already current", asyn
   assert.equal(updater.snapshot().problem, null);
 });
 
-test("a malformed component manifest does not fall back to the release tag", async (t) => {
+test("malformed plugin tags and unstable plugin releases do not prompt", async (t) => {
   const { options } = await fixture(t, {
-    fetchRelease: releaseFixture(SHA, { components: { app: NEXT } }),
+    fetchRelease: async () => Response.json([
+      { tag_name: "plugin-v3.01.0" }, { tag_name: "plugin-v3.0.0-rc.1" },
+      { tag_name: "plugin-v4.0.0", prerelease: true }, { tag_name: "plugin-v5.0.0", draft: true },
+    ]),
   });
   const status = await createPluginUpdater(options).check();
   assert.equal(status.latest, null);
   assert.equal(status.available, false);
 });
 
-test("checks stable releases not marked Latest, skipping releases that don't update the plugin", async (t) => {
-  const pluginRelease = releaseFixture(SHA, { components: { plugin: NEXT, app: CURRENT, relay: CURRENT } });
+test("finds the highest stable plugin version across the releases list, not GitHub Latest", async (t) => {
+  const pages = [];
   const { options } = await fixture(t, {
     fetchRelease: (url) => {
       const { pathname, searchParams } = new URL(url);
-      if (pathname.endsWith("/releases")) return Response.json([
-        { tag_name: "v4.0.0", prerelease: true },
-        { tag_name: "v3.0.0" }, { tag_name: "v2.0.0" }, { tag_name: `v${NEXT}` },
-      ]);
-      if (searchParams.get("ref") === "v3.0.0") {
-        return Response.json({ plugin: CURRENT, app: "3.0.0", relay: CURRENT });
-      }
-      if (searchParams.get("ref") === "v2.0.0") {
-        return pathname.endsWith("/contents/package.json") ? Response.json(manifest(CURRENT))
-          : new Response(null, { status: 404 });
-      }
-      return pluginRelease(url);
+      assert.ok(pathname.endsWith("/releases"));
+      const page = searchParams.get("page");
+      pages.push(page);
+      return Response.json(page === "1" ? [
+        { tag_name: "plugin-v1.2.8" },
+        ...Array.from({ length: Number(searchParams.get("per_page")) - 1 }, (_, i) => ({ tag_name: `relay-v3.0.${i}` })),
+      ] : [{ tag_name: TAG }, { tag_name: `plugin-v${CURRENT}` }]);
     },
   });
   const status = await createPluginUpdater(options).check();
   assert.equal(status.latest, NEXT);
   assert.equal(status.available, true);
-  assert.match(status.notesUrl, new RegExp(`/v${NEXT}$`));
+  assert.ok(status.notesUrl.endsWith(`/${TAG}`));
+  assert.deepEqual(pages, ["1", "2"]);
 });
 
 test("linked installs refuse dirty and diverged checkouts, then fast-forward the official tag", async (t) => {
@@ -131,17 +130,16 @@ test("linked installs refuse dirty and diverged checkouts, then fast-forward the
   await git(pluginDir, ["remote", "add", "not-origin", repo]);
   await writeFile(join(repo, "package.json"), JSON.stringify(manifest(NEXT)));
   await git(repo, ["commit", "-am", "Release"]);
-  await git(repo, ["tag", "-am", "Release", `v${NEXT}`]);
+  await git(repo, ["tag", "-am", "Release", TAG]);
   const sha = await git(repo, ["rev-parse", "HEAD"]);
   const updater = createPluginUpdater({
-    ...options, fetchRelease: releaseFixture(sha, { tag: "v2.0.0", components: { plugin: NEXT, app: "2.0.0", relay: CURRENT } }),
+    ...options, fetchRelease: releaseFixture(sha),
     runGit: (cwd, args) => git(cwd, args.map((arg) => arg === "https://github.com/tsukii12/dsh-YuRemote.git" ? repo : arg)),
   });
-  await git(repo, ["tag", "-am", "Components release", "v2.0.0"]);
   const status = await updater.check();
   assert.equal(status.supported, true);
   assert.equal(status.latest, NEXT);
-  assert.match(status.notesUrl, /\/v2\.0\.0$/);
+  assert.ok(status.notesUrl.endsWith(`/${TAG}`));
   const untracked = join(pluginDir, "local.txt");
   await writeFile(untracked, "keep my work");
   await updater.update();
@@ -193,12 +191,12 @@ for (const pinned of [true, false]) {
   });
 }
 
-test("a GitHub release whose plugin manifest carries another version is not installed", async (t) => {
+test("a GitHub release whose plugin package version disagrees with the tag is not installed", async (t) => {
   const { options } = await fixture(t, {
     getManager: () => ({ listBundles() {}, installBundle() {}, updateBundle() {} }),
     fetchRelease: (url) => new URL(url).pathname.endsWith("/contents/package.json")
       ? Promise.resolve(Response.json(manifest(CURRENT)))
-      : releaseFixture(SHA, { components: { plugin: NEXT, app: CURRENT, relay: CURRENT } })(url),
+      : releaseFixture()(url),
   });
   const updater = createPluginUpdater(options);
   await updater.check();
