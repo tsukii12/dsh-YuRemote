@@ -93,7 +93,7 @@ window.__ModuleLoader__.load({
         pillStopped: "已停止",
         pillError: "出错",
         pillLoading: "连接中",
-        statusLabel: "门户状态",
+        statusLabel: "YuRemote 状态",
         tabBasic: "基本设置",
         updateTitle: "插件更新",
         updateCurrent: "当前版本：v{version}",
@@ -126,14 +126,14 @@ window.__ModuleLoader__.load({
         copy: "复制",
         copied: "已复制",
         copyFail: "复制失败，请手动选中地址",
-        noUrl: "门户未运行，暂无可用地址",
+        noUrl: "YuRemote 未运行，暂无可用地址",
         loopHint: "当前是本机回环地址，手机访问不到。把监听地址改为 0.0.0.0 或 auto 后保存。",
         fwHint: "打不开？请确认手机与电脑在同一网络，并在防火墙放行 TCP {port} 端口。",
         cardQr: "扫码配对",
         qrAlt: "扫码配对二维码",
         qrEmpty: "正在生成配对码…",
-        qrNotRunning: "门户未运行，请先设置访问密码并启用",
-        qrNoteStopped: "门户没有在监听，二维码暂时不可用。设置密码并启用后会自动生成。",
+        qrNotRunning: "YuRemote 未运行，请先设置访问密码并启用",
+        qrNoteStopped: "YuRemote 尚未开始监听，二维码暂时不可用。设置密码并启用后会自动生成。",
         copyPairLink: "复制配对链接",
         pairLinkCopied: "配对链接已复制，剩余 {t} 内有效",
         qrNotePair: "用手机相机扫描二维码，即可直接在这台手机上打开 DSH。",
@@ -146,7 +146,7 @@ window.__ModuleLoader__.load({
         pairFail: "配对码生成失败",
         cardAccess: "访问控制",
         swEnable: "启用远程访问",
-        swEnableNote: "关闭后门户立即停止监听，所有手机连接断开。",
+        swEnableNote: "关闭后 YuRemote 会立即停止监听，所有手机连接将断开。",
         enabledOn: "已启用远程访问",
         enabledOff: "已关闭远程访问",
         offConfirm: "这台设备正通过远程访问连接。关闭后它会立刻断开，之后只能在电脑上重新打开。确定关闭？",
@@ -241,21 +241,21 @@ window.__ModuleLoader__.load({
         minAgo: "{n} 分钟前",
         hourAgo: "{n} 小时前",
         dayAgo: "{n} 天前",
-        statusFail: "无法读取门户状态。",
+        statusFail: "无法读取 YuRemote 状态。",
         statusFailHint: "插件可能尚未加载完成，稍后会自动重试。",
         statusStale: "暂时读不到最新状态，下面显示的可能已过时。",
         statusStaleHint: "会自动重试",
-        statusErrorTitle: "门户报告了一个错误",
-        errNeedsPassword: "尚未设置访问密码：门户在暴露到局域网之前必须先设置密码，请在下方「访问密码」中设置后再启用。",
+        statusErrorTitle: "YuRemote 报告了一个错误",
+        errNeedsPassword: "尚未设置访问密码。请先在下方「访问密码」中设置密码，再启用 YuRemote 的局域网访问。",
         errPortBusy: "端口已被占用：换一个端口，或先关闭占用它的程序。",
         retry: "重试",
         httpError: "请求失败",
         timeout: "请求超时，请重试",
-        network: "无法连接本机门户服务"
+        network: "无法连接本机的 YuRemote 服务"
       },
       en: {
         section: "Remote access",
-        subtitle: "Open this same DeepSeek Harness Web UI from a phone or another computer. The portal listens on the LAN and requires a password or a scanned pairing code.",
+        subtitle: "Open this same DeepSeek Harness Web UI from a phone or another computer. YuRemote listens on the local network and requires an access password or a scanned pairing code.",
         navLabel: "Remote access",
         navTitle: "Open remote access settings",
         pageSubtitle: "Take DSH with you. Connect your devices securely.",
@@ -276,7 +276,7 @@ window.__ModuleLoader__.load({
         pillStopped: "Stopped",
         pillError: "Error",
         pillLoading: "Connecting",
-        statusLabel: "Portal status",
+        statusLabel: "YuRemote status",
         tabBasic: "General",
         updateTitle: "Plugin updates",
         updateCurrent: "Current version: v{version}",
@@ -309,14 +309,14 @@ window.__ModuleLoader__.load({
         copy: "Copy",
         copied: "Copied",
         copyFail: "Copy failed — select the address manually",
-        noUrl: "Portal is not running — no address yet",
+        noUrl: "YuRemote is not running — no address yet",
         loopHint: "This is a loopback address, a phone cannot reach it. Set the bind address to 0.0.0.0 or auto and save.",
         fwHint: "Not loading? Make sure the phone is on the same network and allow TCP port {port} through the firewall.",
         cardQr: "Pair by QR code",
         qrAlt: "Pairing QR code",
         qrEmpty: "Generating a pairing code…",
-        qrNotRunning: "The portal is not running. Set an access password and enable it",
-        qrNoteStopped: "Nothing is listening yet, so there is no code to scan. Set a password and enable the portal; the code appears automatically.",
+        qrNotRunning: "YuRemote is not running. Set an access password and enable it",
+        qrNoteStopped: "YuRemote is not listening yet. Set an access password and enable remote access to generate a pairing code.",
         copyPairLink: "Copy pairing link",
         pairLinkCopied: "Pairing link copied — valid for {t} more",
         qrNotePair: "Scan with the phone camera to open DSH on that phone right away.",
@@ -329,7 +329,7 @@ window.__ModuleLoader__.load({
         pairFail: "Could not create a pairing code",
         cardAccess: "Access control",
         swEnable: "Enable remote access",
-        swEnableNote: "Turning this off stops the listener immediately and drops every phone connection.",
+        swEnableNote: "Turning this off stops YuRemote from listening immediately and disconnects every phone.",
         enabledOn: "Remote access enabled",
         enabledOff: "Remote access disabled",
         offConfirm: "This device is connected through remote access. Turning it off disconnects it right away, and only the PC can turn it back on. Turn it off?",
@@ -408,7 +408,7 @@ window.__ModuleLoader__.load({
         diagUnavailable: "Diagnostics unavailable (the host did not answer).",
         diagFirewall: "Firewall rule (admin PowerShell, Windows only)",
         copyCmd: "Copy command",
-        logEmpty: "No requests yet. It fills in the first time a phone opens the portal.",
+        logEmpty: "No requests yet. The log fills in when a phone connects through YuRemote.",
         devEmpty: "No devices yet — sign in or scan to pair a device.",
         devUnnamed: "Unnamed device",
         devApp: "YuRemote App",
@@ -424,17 +424,17 @@ window.__ModuleLoader__.load({
         minAgo: "{n} min ago",
         hourAgo: "{n} h ago",
         dayAgo: "{n} d ago",
-        statusFail: "Cannot read portal status.",
+        statusFail: "Cannot read YuRemote status.",
         statusFailHint: "The plugin may still be loading; this retries automatically.",
         statusStale: "Cannot read the latest status; what is shown below may be out of date.",
         statusStaleHint: "Retrying automatically",
-        statusErrorTitle: "The portal reported an error",
-        errNeedsPassword: "No password yet: the portal refuses to expose itself to the network until one is set. Set it under “Access password” below, then enable the portal.",
+        statusErrorTitle: "YuRemote reported an error",
+        errNeedsPassword: "No access password yet. Set one under “Access password” below, then enable YuRemote for network access.",
         errPortBusy: "That port is already in use — pick another port, or stop the program holding it.",
         retry: "Retry",
         httpError: "Request failed",
         timeout: "Request timed out, please retry",
-        network: "Cannot reach the local portal service"
+        network: "Cannot reach the local YuRemote service"
       }
     };
 
@@ -464,7 +464,7 @@ window.__ModuleLoader__.load({
     /**
      * Turn a host-side error string into something a person can act on.
      *
-     * The gateway reports machine facts (`refusing to bind 0.0.0.0: a portal
+     * The gateway reports machine facts (`refusing to bind 0.0.0.0: an access
      * password must be set …`, `listen EADDRINUSE …`) because that is what a log
      * needs. In a panel those sentences are the first thing a new user reads, so
      * the two predictable ones are translated and everything else is shown
@@ -1277,7 +1277,7 @@ window.__ModuleLoader__.load({
       }
       if (text === "relay-not-tls") return t("tunnelNotTls");
       if (/^the local listener is not running$/i.test(text)) {
-        return lang() === "zh" ? "门户未在监听：先设置访问密码并启用。" : "The portal is not listening — set a password and enable it.";
+        return t("qrNotRunning");
       }
       return friendlyError(text);
     }

@@ -5,6 +5,31 @@ import { runInNewContext } from "node:vm";
 
 const src = readFileSync(new URL("../client.js", import.meta.url), "utf8");
 
+test("English and Chinese web UI dictionaries use no legacy product names", () => {
+  const legacy = /门户|\b(?:portals?|drp)\b/i;
+  function check(value, path) {
+    if (typeof value === "string") assert.doesNotMatch(value, legacy, path);
+    else if (typeof value === "function") assert.doesNotMatch(value(10), legacy, path);
+    else if (value && typeof value === "object") {
+      for (const [key, item] of Object.entries(value)) check(item, `${path}.${key}`);
+    }
+  }
+  for (const [file, name] of [["client.js", "DICT"], ["lib/login-page.mjs", "COPY"], ["tools/relay.mjs", "PAGE_COPY"]]) {
+    const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+    const table = new RegExp(`(?:var|const) ${name} = (\\{[\\s\\S]*?\\n\\s*\\});`).exec(source);
+    assert.ok(table, `missing ${name} in ${file}`);
+    const copy = runInNewContext(`(${table[1]})`);
+    for (const lang of ["en", "zh"]) {
+      assert.ok(copy[lang], `missing ${lang} in ${file}`);
+      check(copy[lang], `${file}.${lang}`);
+    }
+  }
+  for (const lang of ["en", "zh"]) {
+    const file = `locale/${lang}.json`;
+    check(JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8")), file);
+  }
+});
+
 test("settings follow the system by default and remember the relay's theme cycle locally", () => {
   let saved = null;
   let blocked = false;

@@ -68,6 +68,6 @@ fi
 cat <<'DONE'
 
 Installed. Restart the profile (quit and reopen the desktop app, or Ctrl+C then
-`dsh web`), then open 远程访问 / Remote access in the sidebar and set an access password — the portal
+`dsh web`), then open 远程访问 / Remote access in the sidebar and set an access password — YuRemote
 refuses to listen on the network until one exists.
 DONE
