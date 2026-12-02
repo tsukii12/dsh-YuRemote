@@ -17,6 +17,15 @@ const read = (rel) => readFileSync(join(root, rel), "utf8");
 
 const version = JSON.parse(read("package.json")).version;
 
+test("DSH plugin listings use YuRemote branding in both locales", () => {
+  const en = JSON.parse(read("locale/en.json")).meta;
+  const zh = JSON.parse(read("locale/zh.json")).meta;
+  assert.equal(en.title, "YuRemote");
+  assert.equal(zh.title, "YuRemote");
+  assert.match(en.description, /DeepSeek Harness \(DSH\).*YuRemote app.*browser.*relay/);
+  assert.match(zh.description, /鱼鱼远程 App.*浏览器.*DeepSeek Harness（DSH）.*中继/);
+});
+
 /** Pull the first capture of `pattern` out of `text`, failing loudly when absent. */
 function grab(text, pattern, what) {
   const m = text.match(pattern);
