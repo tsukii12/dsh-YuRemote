@@ -29,7 +29,7 @@
 | 移动 App | 手机上的 iOS / Android 客户端 | App 内的版本信息 |
 | 中继 | 自建服务器，连接外网设备与主机 | 在服务器上运行 `yuremote status` |
 
-三个部件分别维护版本号。GitHub 发布标签标记的是一次发布，不代表所有部件都更新了；发布树根目录的 `yuremote-release.json` 分别记录插件、App 和中继的版本。参见[发布流程](CONTRIBUTING.md)。
+三个部件分别发布：插件使用 `plugin-v<semver>`（`package.json`），App 使用 `v<semver>`（`app/pubspec.yaml`），中继使用 `relay-v<semver>`（`tools/relay.mjs` 的 `RELAY_VERSION`）。插件和中继只检查各自前缀的稳定发布。**只有 App 发布标记为 Latest**，因为 App 读取 GitHub 的这一发布。参见[发布流程](CONTRIBUTING.md)。
 
 ## 界面截图
 

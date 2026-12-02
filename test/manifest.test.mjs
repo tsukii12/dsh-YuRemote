@@ -3,7 +3,6 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -29,13 +28,6 @@ test("the installer and app version copies match their own component", () => {
   assert.equal(/SELF_VERSION="([^"]+)"/.exec(read("tools/deploy-relay.sh"))?.[1], RELAY_VERSION);
   assert.ok(appVersion, "app/pubspec.yaml has no version");
   assert.equal(/DSH_APP_VERSION', defaultValue: '([^']+)'/.exec(read("app/lib/state/app_info.dart"))?.[1], appVersion);
-});
-
-test("the release manifest reports the three component versions", () => {
-  const manifest = execFileSync(process.execPath, [join(root, "tools/release-manifest.mjs")], { encoding: "utf8" });
-  assert.deepEqual(JSON.parse(manifest), {
-    plugin: pluginVersion, app: appVersion.split("+")[0], relay: RELAY_VERSION,
-  });
 });
 
 test("the deploy script pins the mirror to its own version", () => {

@@ -35,8 +35,7 @@
     "test": "node --test test/*.test.mjs",
     "test:host": "node --test test/host.test.mjs",
     "test:relay": "node --test test/relay.test.mjs",
-    "relay": "node tools/relay.mjs",
-    "release:manifest": "node tools/release-manifest.mjs"
+    "relay": "node tools/relay.mjs"
   },
   "dsh": {
     "bundle": {
@@ -74,4 +73,3 @@
     "url": "https://github.com/tsukii12/dsh-YuRemote/issues"
   }
 }
-

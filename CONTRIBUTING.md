@@ -5,14 +5,12 @@
 
 ## YuRemote component versions · 组件版本
 
-The computer's DSH plugin (`package.json`), phone App (`app/pubspec.yaml`) and server relay (`RELAY_VERSION` in `tools/relay.mjs`) have independent versions. For a new release:
+| Component / 部件 | Version source / 版本来源 | GitHub release tag / 发布标签 | Mark Latest / 标记为 Latest |
+| --- | --- | --- | --- |
+| DSH plugin / 插件 | `package.json` | `plugin-v<major.minor.patch>` | No / 否 |
+| Mobile App / 手机 App | `app/pubspec.yaml` | `v<major.minor.patch>` (no build suffix / 不含构建号) | Yes / 是 |
+| Relay server / 中继 | `RELAY_VERSION` in `tools/relay.mjs` | `relay-v<major.minor.patch>` | No / 否 |
 
-1. Bump only components that changed. Keep each component's own version copies in sync (see `test/manifest.test.mjs`).
-2. Run `npm run --silent release:manifest > yuremote-release.json` and commit the file before creating the release tag. It records all three versions, for example `{"plugin":"0.6.3","app":"0.8.2","relay":"0.6.2"}`, without a `v` prefix or mobile build suffix. An updater reads only its own field.
-3. Move the shipped entries from **Unreleased** in [CHANGELOG.md](CHANGELOG.md) to the release heading, and publish the GitHub release on the tagged commit. Use a unique `v<major.minor.patch>` tag for the overall release. Until the App reads the manifest, do not mark a plugin- or relay-only GitHub release as **Latest**; the installed App still checks GitHub's Latest release tag.
+Bump only components that changed and keep each component's own version copies in sync (see `test/manifest.test.mjs`). Move shipped entries out of **Unreleased** in [CHANGELOG.md](CHANGELOG.md), then publish one GitHub release per changed component using its tag. The plugin and relay update checks only consider their own stable tag prefixes. The unchanged App reads GitHub's **Latest** release, so **only mark App releases as Latest**. Publish stable plugin and relay releases without selecting **Set as the latest release**; do not mark them as prereleases just to keep them off Latest.
 
-电脑上的 DSH 插件（`package.json`）、手机 App（`app/pubspec.yaml`）和服务器中继（`tools/relay.mjs` 的 `RELAY_VERSION`）各自维护版本号。发布时：
-
-1. 仅提升有变化的组件版本，保持同一组件的各处版本一致（参见 `test/manifest.test.mjs`）。
-2. 运行 `npm run --silent release:manifest > yuremote-release.json`，在打标签前提交此文件。它记录三个版本，如 `{"plugin":"0.6.3","app":"0.8.2","relay":"0.6.2"}`，不含 `v` 前缀或移动端构建号。更新器只读取对应字段。
-3. 将 [CHANGELOG.md](CHANGELOG.md) 中本次发布的 **Unreleased** 条目移到发布标题下，用唯一的 `v<major.minor.patch>` 标签发布 GitHub Release。在 App 支持清单之前，仅更新插件或中继的发布不要标记为 **Latest**，因为已安装的 App 仍检查 GitHub 的 Latest 发布标签。
+只提升有变化的部件版本，保持同一部件的各处版本一致（参见 `test/manifest.test.mjs`）。将 [CHANGELOG.md](CHANGELOG.md) 中已发布的条目移出 **Unreleased**，再按上表为每个有变化的部件分别创建 GitHub Release。插件和中继只检查使用各自标签前缀的稳定发布。App 未改动，仍读取 GitHub 的 **Latest** 发布，因此**只有 App 发布才标记为 Latest**。发布插件和中继的稳定版时，不要勾选 **Set as the latest release**，也不要为了避开 Latest 而将其设为预发布。

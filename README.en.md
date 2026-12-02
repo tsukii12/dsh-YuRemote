@@ -29,7 +29,7 @@ YuRemote is a remote-access plugin and mobile app for DSH. Your computer keeps r
 | Mobile App | The iOS / Android client on your phone | Version information in the App |
 | Relay | Your own server, where it connects remote devices to the host | Run `yuremote status` on the server |
 
-Each component has its own version. A GitHub tag identifies a release, not an update to all three components. The root `yuremote-release.json` in the tagged tree lists the plugin, App and relay versions separately. See [the release process](CONTRIBUTING.md).
+Release each component separately: the plugin uses `plugin-v<semver>` (`package.json`), the App uses `v<semver>` (`app/pubspec.yaml`), and the relay uses `relay-v<semver>` (`RELAY_VERSION` in `tools/relay.mjs`). Plugin and relay update checks only look at their own stable tag prefixes. **Only App releases are marked Latest**, because the App reads that GitHub release. See [the release process](CONTRIBUTING.md).
 
 ## Screenshots
 
